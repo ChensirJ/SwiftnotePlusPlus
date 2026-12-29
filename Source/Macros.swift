@@ -71,14 +71,14 @@ extension Editor {
         guard tape.recording == nil,let recorded = tape.slots[tape.last] else { NSSound.beep(); return }
         let limit = min(999,10000/max(1,recorded.steps.count))
         let alert = NSAlert()
-        alert.messageText = "重复宏（1 – \(limit)）"
-        alert.informativeText = "在当前文档从光标处开始执行，⌘Z 一次撤销。"
+        alert.messageText = ui("重复宏（1 – \(limit)）","Repeat Macro (1–\(limit))")
+        alert.informativeText = ui("在当前文档从光标处开始执行，⌘Z 一次撤销。","Starts at the cursor. Undo all steps with ⌘Z.")
         let field = NSTextField(frame:NSRect(x:0,y:0,width:200,height:26))
         field.integerValue = min(limit,2)
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
-        alert.addButton(withTitle:"执行")
-        alert.addButton(withTitle:"取消")
+        alert.addButton(withTitle:ui("执行","Run"))
+        alert.addButton(withTitle:ui("取消","Cancel"))
         if alert.runModal() == .alertFirstButtonReturn,let n = Int(field.stringValue) { replay(tape.last,count:n) }
     }
 
@@ -94,11 +94,11 @@ extension Editor {
         let start = DispatchTime.now().uptimeNanoseconds
         defer {
             breakUndoCoalescing()
-            undo.setActionName("回放宏")
+            undo.setActionName(ui("回放宏","Replay Macro"))
             undo.endUndoGrouping()
             tape.playing = false
             refresh()
-            if tape.error { (delegate as? Note)?.statusMessage("宏已中断：状态变化或超出限制。已执行的编辑可用 ⌘Z 撤销。") }
+            if tape.error { (delegate as? Note)?.statusMessage(ui("宏已中断：状态变化或超出限制。已执行的编辑可用 ⌘Z 撤销。","Macro stopped due to a state change or limit. Undo edits with ⌘Z.")) }
         }
         for _ in 0..<count {
             for step in item.steps {

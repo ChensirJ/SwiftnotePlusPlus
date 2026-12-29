@@ -32,26 +32,26 @@ extension Note: NSToolbarDelegate {
             item.action = action
         }
         switch id.rawValue {
-        case "sidebar": button("文件夹侧边栏  ⌃⌘S","sidebar.left",#selector(toggleExplorer(_:)))
-        case "new": button("新建  ⌘N","square.and.pencil",#selector(newTab))
-        case "open": button("打开  ⌘O","folder",#selector(openFile))
-        case "save": button("保存  ⌘S","square.and.arrow.down",#selector(saveFile))
-        case "wrap": button("自动换行  ⌥⌘W","return",#selector(toggleWrap(_:)))
-        case "numbers": button("行号  ⌥⌘L","list.number",#selector(toggleNumbers(_:)))
-        case "zoomIn": button("放大","plus.magnifyingglass",#selector(zoomIn(_:)))
-        case "zoomOut": button("缩小","minus.magnifyingglass",#selector(zoomOut(_:)))
-        case "advanced": button("高级查找与替换  ⌥⌘F","text.magnifyingglass",#selector(openAdvanced))
-        case "find": button("查找  ⌘F","magnifyingglass",#selector(openFind))
+        case "sidebar": button(ui("文件夹侧边栏  ⌃⌘S","Folder Sidebar  ⌃⌘S"),"sidebar.left",#selector(toggleExplorer(_:)))
+        case "new": button(ui("新建  ⌘N","New  ⌘N"),"square.and.pencil",#selector(newTab))
+        case "open": button(ui("打开  ⌘O","Open  ⌘O"),"folder",#selector(openFile))
+        case "save": button(ui("保存  ⌘S","Save  ⌘S"),"square.and.arrow.down",#selector(saveFile))
+        case "wrap": button(ui("自动换行  ⌥⌘W","Word Wrap  ⌥⌘W"),"return",#selector(toggleWrap(_:)))
+        case "numbers": button(ui("行号  ⌥⌘L","Line Numbers  ⌥⌘L"),"list.number",#selector(toggleNumbers(_:)))
+        case "zoomIn": button(ui("放大","Zoom In"),"plus.magnifyingglass",#selector(zoomIn(_:)))
+        case "zoomOut": button(ui("缩小","Zoom Out"),"minus.magnifyingglass",#selector(zoomOut(_:)))
+        case "advanced": button(ui("高级查找与替换  ⌥⌘F","Advanced Find and Replace  ⌥⌘F"),"text.magnifyingglass",#selector(openAdvanced))
+        case "find": button(ui("查找  ⌘F","Find  ⌘F"),"magnifyingglass",#selector(openFind))
         case "mode":
             let control = NSSegmentedControl(labels:["macOS","Vim","Emacs"],trackingMode:.selectOne,
                                               target:self,action:#selector(modeClicked(_:)))
             control.selectedSegment = editor?.mode ?? 0
             control.segmentStyle = .texturedRounded
             control.sizeToFit()
-            control.toolTip = "键位  ⌥⌘1 / 2 / 3"
+            control.toolTip = ui("键位  ⌥⌘1 / 2 / 3","Key Bindings  ⌥⌘1 / 2 / 3")
             if flag { modeControl = control }
-            item.label = "键位"
-            item.paletteLabel = "编辑键位"
+            item.label = ui("键位","Keys")
+            item.paletteLabel = ui("编辑键位","Editor Key Bindings")
             item.view = control
         default: return nil
         }

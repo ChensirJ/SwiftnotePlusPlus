@@ -20,7 +20,7 @@ struct MacroFile:Codable {
         "backspace","delete","eraseWordLeft","eraseWordRight","newline","tab","backtab"
     ]
     static let commands:[String:String] = Dictionary(uniqueKeysWithValues:zip(commandNames,MacroTape.commandList))
-    static let invalid = SearchProblem("无效或不支持的宏文件，未载入")
+    static let invalid = SearchProblem(ui("无效或不支持的宏文件，未载入","Invalid or unsupported macro. Nothing loaded."))
     var modeTitle:String { ["macOS","Vim","Emacs"][mode] }
     init(_ item:MacroTape.Recording) throws {
         version = 1
@@ -101,7 +101,7 @@ struct MacroFile:Codable {
 
 extension Editor {
     func latestMacro() throws -> MacroFile {
-        guard tape.recording == nil,let recording = tape.slots[tape.last] else { throw SearchProblem("请先录制并停止，或载入宏。") }
+        guard tape.recording == nil,let recording = tape.slots[tape.last] else { throw SearchProblem(ui("请先录制并停止，或载入宏。","Stop recording or load a macro first.")) }
         return try MacroFile(recording)
     }
     @objc func saveTape(_ sender:Any?) {
@@ -109,12 +109,12 @@ extension Editor {
             let file = try latestMacro()
             let panel = NSSavePanel()
             panel.nameFieldStringValue = "Macro.snmacro"
-            panel.message = "\(file.modeTitle) · \(file.actions.count) 步。输入文字会以明文保存，请勿包含敏感信息。"
+            panel.message = ui("\(file.modeTitle) · \(file.actions.count) 步。输入文字会以明文保存，请勿包含敏感信息。","\(file.modeTitle) · \(file.actions.count) steps. Typed text is saved in plain text. Avoid sensitive data.")
             if let type = UTType(filenameExtension:"snmacro") { panel.allowedContentTypes = [type] }
             panel.begin { result in
                 guard result == .OK,let url = panel.url else { return }
                 do {
-                    guard url.pathExtension == "snmacro",docs.document(for:url) == nil else { throw SearchProblem("请选择未打开的 .snmacro 文件") }
+                    guard url.pathExtension == "snmacro",docs.document(for:url) == nil else { throw SearchProblem(ui("请选择未打开的 .snmacro 文件","Select a .snmacro file not open in the editor.")) }
                     try file.save(url)
                 } catch { NSApp.presentError(error) }
             }
@@ -126,7 +126,7 @@ extension Editor {
     @objc func loadTape(_ sender:Any?) {
         guard tape.recording == nil else { NSSound.beep(); return }
         let panel = NSOpenPanel()
-        panel.title = "载入宏"
+        panel.title = ui("载入宏","Load Macro")
         if let type = UTType(filenameExtension:"snmacro") { panel.allowedContentTypes = [type] }
         panel.begin { [weak self] result in
             guard result == .OK,let url = panel.url,let self,self.window != nil else { return }
@@ -135,19 +135,19 @@ extension Editor {
         }
     }
     func installMacro(_ file:MacroFile) throws {
-        guard mode == file.mode,tape.recording == nil,!tape.playing else { throw SearchProblem("请先切换到对应键位并停止录制。") }
+        guard mode == file.mode,tape.recording == nil,!tape.playing else { throw SearchProblem(ui("请先切换到对应键位并停止录制。","Switch key bindings and stop recording first.")) }
         let item = try file.recording()
         tape.slots["loaded"] = item
         tape.last = "loaded"
-        (delegate as? Note)?.statusMessage("已载入 \(item.steps.count) 步 · ⇧⌘R 回放，⌘Z 撤销")
+        (delegate as? Note)?.statusMessage(ui("已载入 \(item.steps.count) 步 · ⇧⌘R 回放，⌘Z 撤销","Loaded \(item.steps.count) steps · ⇧⌘R to replay, ⌘Z to undo"))
     }
     func makeMacroPreview(_ file:MacroFile,loading:Bool) -> NSAlert {
         let alert = NSAlert()
-        alert.messageText = "\(file.modeTitle) · \(file.actions.count) 步"
+        alert.messageText = ui("\(file.modeTitle) · \(file.actions.count) 步","\(file.modeTitle) · \(file.actions.count) steps")
         let compatible = file.mode == mode
-        alert.informativeText = !loading ? "当前文档的上次录制" : compatible ?
-            "请核对动作。载入不会立即执行，回放可能改变或删除文本。" :
-            "键位不同。请先切换到 \(file.modeTitle)，再载入。"
+        alert.informativeText = !loading ? ui("当前文档的上次录制","Last recording in this document") : compatible ?
+            ui("请核对动作。载入不会立即执行，回放可能改变或删除文本。","Review actions before replay. Loading does not execute them. Replay may change or delete text.") :
+            ui("键位不同。请先切换到 \(file.modeTitle)，再载入。","Switch to \(file.modeTitle) before loading.")
         let sc = NSTextView.scrollableTextView()
         sc.frame = NSRect(x:0,y:0,width:420,height:220)
         if let view = sc.documentView as? NSTextView {
@@ -156,8 +156,8 @@ extension Editor {
             view.string = file.preview
         }
         alert.accessoryView = sc
-        alert.addButton(withTitle:loading && compatible ? "仅载入":"关闭")
-        if loading && compatible { alert.addButton(withTitle:"取消") }
+        alert.addButton(withTitle:loading && compatible ? ui("仅载入","Load Only"):ui("关闭","Close"))
+        if loading && compatible { alert.addButton(withTitle:ui("取消","Cancel")) }
         return alert
     }
     func previewMacro(_ file:MacroFile,loading:Bool) {

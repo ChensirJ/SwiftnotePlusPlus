@@ -4,8 +4,8 @@ final class PageBar:NSView {
     private weak var note:Note?
     private let position = NSTextField(labelWithString:"")
     private let slider = NSSlider(value:1,minValue:1,maxValue:2,target:nil,action:nil)
-    private let buttons = NSSegmentedControl(labels:["首区","上一区","下一区","末区"],trackingMode:.momentary,target:nil,action:nil)
-    private let jump = NSButton(title:"跳转…",target:nil,action:nil)
+    private let buttons = NSSegmentedControl(labels:[ui("首区","First"),ui("上一区","Previous"),ui("下一区","Next"),ui("末区","Last")],trackingMode:.momentary,target:nil,action:nil)
+    private let jump = NSButton(title:ui("跳转…","Go to…"),target:nil,action:nil)
 
     init(_ note:Note,in host:NSView) {
         self.note = note
@@ -20,7 +20,7 @@ final class PageBar:NSView {
         slider.isContinuous = false
         slider.target = self
         slider.action = #selector(slid)
-        slider.setAccessibilityLabel("区块位置")
+        slider.setAccessibilityLabel(ui("区块位置","Page Position"))
         buttons.frame = NSRect(x:frame.width-300,y:5,width:216,height:28)
         buttons.autoresizingMask = [.minXMargin]
         buttons.target = self
@@ -30,7 +30,7 @@ final class PageBar:NSView {
         jump.target = note
         jump.action = #selector(Note.promptPage(_:))
         for view in [position,slider,buttons,jump] as [NSView] { addSubview(view) }
-        toolTip = "大文件模式：行号、查找、全选及撤销按区块工作。切换区块保留修改，但会清空撤销历史。保存写入完整文件。"
+        toolTip = ui("大文件模式：行号、查找、全选及撤销按区块工作。切换区块保留修改，但会清空撤销历史。保存写入完整文件。","Large file: line numbers, search, selection and undo are per page. Switching preserves edits but clears undo history. Save writes the entire file.")
         host.addSubview(self)
     }
 
@@ -39,7 +39,7 @@ final class PageBar:NSView {
     func sync() {
         guard let pages = note?.pages else { return }
         let size = ByteCountFormatter.string(fromByteCount:Int64(pages.size),countStyle:.file)
-        position.stringValue = "大文件 · \(size) · 区块 \(pages.current+1) / \(pages.count)"
+        position.stringValue = ui("大文件 · \(size) · 区块 \(pages.current+1) / \(pages.count)","Large file · \(size) · Page \(pages.current+1) / \(pages.count)")
         slider.maxValue = Double(pages.count)
         slider.doubleValue = Double(pages.current+1)
         for i in 0..<4 {
@@ -121,13 +121,13 @@ extension Note {
     @objc func promptPage(_ sender:Any?) {
         guard let pages else { return }
         let panel = NSAlert()
-        panel.messageText = "跳转到区块（1 – \(pages.count)）"
-        panel.informativeText = "修改会保留，切换后只能撤销新区块内的操作。"
+        panel.messageText = ui("跳转到区块（1 – \(pages.count)）","Go to Page (1–\(pages.count))")
+        panel.informativeText = ui("修改会保留，切换后只能撤销新区块内的操作。","Edits are preserved but undo resets on page change.")
         let field = NSTextField(frame:NSRect(x:0,y:0,width:240,height:25))
         field.integerValue = pages.current+1
         panel.accessoryView = field
-        panel.addButton(withTitle:"跳转")
-        panel.addButton(withTitle:"取消")
+        panel.addButton(withTitle:ui("跳转","Go"))
+        panel.addButton(withTitle:ui("取消","Cancel"))
         panel.window.initialFirstResponder = field
         if panel.runModal() == .alertFirstButtonReturn {
             guard (1...pages.count).contains(field.integerValue) else { NSSound.beep(); return }

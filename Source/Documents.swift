@@ -16,7 +16,7 @@ final class Documents: NSDocumentController {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.showsHiddenFiles = true
-        panel.title = "打开文本文件"
+        panel.title = ui("打开文本文件","Open Text Files")
         panel.begin { [weak self] result in
             guard result == .OK else { return }
             for url in panel.urls {

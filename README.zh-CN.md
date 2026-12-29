@@ -4,7 +4,7 @@
   <p>为代码、笔记和大文本文件打造的原生 Mac 编辑器。</p>
   <p><a href="README.md">English</a> · <b>简体中文</b></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">下载最新版本</a> · <a href="#keys">快捷键</a> · <a href="#mcp">MCP</a> · <a href="#build">构建与测试</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.17</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.18</p>
 </div>
 
 ## 项目介绍
@@ -13,9 +13,9 @@ Swiftnote++ 是一款受 [Notepad++](https://github.com/notepad-plus-plus/notepa
 
 可以在一个标签页中使用 Mac 快捷键，在另一个标签页使用 Vim 动作，再为第三个标签页选择 Emacs 键位。语法高亮与键位独立。内置 MCP 服务只向你选用的客户端提供指定文件，正常启动不共享任何文档。
 
-![编辑器中的语法高亮、折叠与缩进](IndentPreview.png)
+![Swiftnote++ 简体中文界面：Swift 文件、文件夹侧边栏与本地补全](Swiftnote-zh.png)
 
-*来自 AppKit 测试窗口的编辑区渲染。0.17 应用界面为中文。*
+*截图来自加载示例 Swift 代码的原生 AppKit 测试窗口。* 默认使用英文。在 **Swiftnote++ → Interface Language / 界面语言 → 简体中文** 中选择语言，退出并重新打开后生效。系统对话框跟随 macOS。
 
 ## 安装
 

@@ -51,6 +51,6 @@ func testSymbols() throws {
     verify(doc.editor.selectedRange() == (source as NSString).range(of:"demo103"))
     doc.editor.string = "changed"
     sheet.jump()
-    verify(sheet.info.stringValue.contains("已更改"))
+    verify(sheet.info.stringValue.contains(ui("已更改","changed")))
     print("PASS SYMBOLS 8 languages, UI filter + jump + stale rejection; MCP pagination 100+5, long line, emoji boundary, invalid args")
 }

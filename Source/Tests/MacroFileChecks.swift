@@ -11,7 +11,7 @@ func testMacroFiles() throws {
     let preview = t.makeMacroPreview(sample,loading:true)
     let body = (preview.accessoryView as? NSScrollView)?.documentView as? NSTextView
     verify(body?.isEditable == false && body?.string == sample.preview && sample.preview.contains("// "))
-    verify(preview.buttons.map(\.title) == ["仅载入","取消"])
+    verify(preview.buttons.map(\.title) == [ui("仅载入","Load Only"),ui("取消","Cancel")])
     t.string = "let value = 1"
     t.cursor(0)
     try t.installMacro(sample)
@@ -22,7 +22,7 @@ func testMacroFiles() throws {
     verify(t.string == "let value = 1")
     t.discardMacros(nil)
     d.switchMode(1)
-    verify(t.makeMacroPreview(sample,loading:true).buttons.map(\.title) == ["关闭"])
+    verify(t.makeMacroPreview(sample,loading:true).buttons.map(\.title) == [ui("关闭","Close")])
     print("PASS SAMPLE Comment.snmacro AppKit preview text, buttons, no edit before playback, undo, incompatible mode")
     let cases:[(Int,[MacroTape.Step],String)] = [
         (0,[.command("moveRight:"),.text("🙂界")],"a🙂界b"),

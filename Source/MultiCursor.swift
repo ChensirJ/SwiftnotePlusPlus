@@ -146,7 +146,7 @@ extension Editor {
         multi = []
         if region.length != 0 || output.length != 0 {
             replace(region,with:output as String)
-            undoManager?.setActionName("多光标编辑")
+            undoManager?.setActionName(ui("多光标编辑","Multi-Cursor Edit"))
         }
         setPoints(carets)
     }

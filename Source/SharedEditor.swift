@@ -73,7 +73,7 @@ final class SharedEditor {
         editor.breakUndoCoalescing()
         editor.insertText(text,replacementRange:range)
         editor.breakUndoCoalescing()
-        editor.undoManager?.setActionName("MCP 替换选区")
+        editor.undoManager?.setActionName(ui("MCP 替换选区","MCP Replace Selection"))
     }
 }
 

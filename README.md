@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.17</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.18</p>
 </div>
 
 ## About
@@ -13,9 +13,9 @@ Swiftnote++ is an independent Swift implementation inspired by [Notepad++](https
 
 Use Command shortcuts in one tab, Vim motions in another, and Emacs editing commands in a third. Syntax highlighting is independent of the keymap. A built-in MCP server can expose a single file to a client you choose. Launching the editor normally shares nothing.
 
-![Editor with syntax highlighting, folding and indentation](IndentPreview.png)
+![Swiftnote++ showing a Swift file, folder sidebar and local completion](Swiftnote-en.png)
 
-*AppKit test render of the editing area. The v0.17 application interface is in Chinese.*
+*Native AppKit test window with sample Swift code.* English is the default. Choose **Swiftnote++ → Interface Language / 界面语言 → 简体中文**, then quit and reopen. System dialogs follow macOS.
 
 ## Install
 

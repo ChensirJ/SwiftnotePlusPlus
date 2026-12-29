@@ -62,7 +62,7 @@ final class SymbolSheet:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSSea
     let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:540,height:408),styleMask:[.titled],backing:.buffered,defer:false)
     let search = NSSearchField(frame:NSRect(x:16,y:360,width:508,height:30))
     let table = NSTableView(frame:NSRect(x:0,y:0,width:508,height:280))
-    let info = NSTextField(labelWithString:"正在读取符号…")
+    let info = NSTextField(labelWithString:ui("正在读取符号…","Reading symbols…"))
     let revision:UInt64
     var entries:[CodeSymbol] = []
     var hits:[CodeSymbol] = []
@@ -71,9 +71,9 @@ final class SymbolSheet:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSSea
         note = d
         revision = d.revision
         super.init()
-        panel.title = "前往符号"
+        panel.title = ui("前往符号","Go to Symbol")
         let view = panel.contentView!
-        search.placeholderString = "过滤函数、类型和其他声明"
+        search.placeholderString = ui("过滤函数、类型和其他声明","Filter functions, types and declarations")
         search.delegate = self
         view.addSubview(search)
         let scroll = NSScrollView(frame:NSRect(x:16,y:56,width:508,height:294))
@@ -82,7 +82,7 @@ final class SymbolSheet:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSSea
         table.headerView = nil
         table.rowHeight = 26
         table.style = .plain
-        for (name,width) in [("类型",100),("名称",314),("行",70)] {
+        for (name,width) in [(ui("类型","Kind"),100),(ui("名称","Name"),314),(ui("行","Line"),70)] {
             let col = NSTableColumn(identifier:.init(name))
             col.width = CGFloat(width)
             table.addTableColumn(col)
@@ -94,7 +94,7 @@ final class SymbolSheet:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSSea
         info.frame = NSRect(x:18,y:17,width:315,height:20)
         info.textColor = .secondaryLabelColor
         view.addSubview(info)
-        for (title,action,x,key) in [("取消",#selector(cancel),330,"\u{1b}"),("前往",#selector(jump),430,"\r")] {
+        for (title,action,x,key) in [(ui("取消","Cancel"),#selector(cancel),330,"\u{1b}"),(ui("前往","Go"),#selector(jump),430,"\r")] {
             let b = NSButton(title:title,target:self,action:action)
             b.frame = NSRect(x:x,y:10,width:96,height:32)
             b.keyEquivalent = key
@@ -119,7 +119,7 @@ final class SymbolSheet:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSSea
         table.reloadData()
         if !hits.isEmpty { table.selectRowIndexes(IndexSet(integer:0),byExtendingSelection:false); table.scrollRowToVisible(0) }
         if ready {
-            info.stringValue = (note?.pages == nil ? "文档" : "当前区块") + " · \(hits.count) / \(entries.count) 个符号" + (entries.count == 10000 ? "（已达上限）":"")
+            info.stringValue = (note?.pages == nil ? ui("文档","Document") : ui("当前区块","Current Page")) + ui(" · \(hits.count) / \(entries.count) 个符号"," · \(hits.count) / \(entries.count) symbols") + (entries.count == 10000 ? ui("（已达上限）"," (limit reached)"):"")
         }
     }
     func controlTextDidChange(_ obj:Notification) { filter() }
@@ -143,15 +143,15 @@ final class SymbolSheet:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSSea
         field.identifier = id
         field.lineBreakMode = .byTruncatingMiddle
         let item = hits[row]
-        field.stringValue = id.rawValue == "类型" ? item.kind : id.rawValue == "名称" ? item.name : "L\(item.line)"
-        field.textColor = id.rawValue == "名称" ? .labelColor:.secondaryLabelColor
-        field.font = .monospacedSystemFont(ofSize:13,weight:id.rawValue == "名称" ? .medium:.regular)
+        field.stringValue = id.rawValue == ui("类型","Kind") ? item.kind : id.rawValue == ui("名称","Name") ? item.name : "L\(item.line)"
+        field.textColor = id.rawValue == ui("名称","Name") ? .labelColor:.secondaryLabelColor
+        field.font = .monospacedSystemFont(ofSize:13,weight:id.rawValue == ui("名称","Name") ? .medium:.regular)
         return field
     }
     @objc func cancel() { panel.sheetParent?.endSheet(panel) }
     @objc func jump() {
         guard let note, hits.indices.contains(table.selectedRow) else { return }
-        guard note.revision == revision else { info.stringValue = "文档已更改，请重新打开符号列表"; return }
+        guard note.revision == revision else { info.stringValue = ui("文档已更改，请重新打开符号列表","Document changed. Reopen the symbol list."); return }
         let target = hits[table.selectedRow].range
         cancel()
         let t = note.editor!

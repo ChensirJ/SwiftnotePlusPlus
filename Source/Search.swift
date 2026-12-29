@@ -28,7 +28,7 @@ struct SearchSpec: Equatable {
     }
 
     func compile() throws -> NSRegularExpression {
-        guard !query.isEmpty else { throw SearchProblem("请输入查找内容") }
+        guard !query.isEmpty else { throw SearchProblem(ui("请输入查找内容","Enter a search term.")) }
         var pattern = query
         if mode != .regex {
             pattern = NSRegularExpression.escapedPattern(for:mode == .extended ? Self.unescape(query) : query)
@@ -38,7 +38,7 @@ struct SearchSpec: Equatable {
         if dotAll && mode == .regex { flags.insert(.dotMatchesLineSeparators) }
         if !sensitive { flags.insert(.caseInsensitive) }
         do { return try NSRegularExpression(pattern:pattern,options:flags) }
-        catch { throw SearchProblem("正则表达式无效，请检查括号和转义") }
+        catch { throw SearchProblem(ui("正则表达式无效，请检查括号和转义","Invalid regex. Check parentheses and escapes.")) }
     }
 }
 
@@ -133,7 +133,7 @@ final class SearchTask {
         let part = text.substring(with:NSRange(location:left,length:min(text.length-left,160)))
         let snippet = String(part.prefix(while:{ !$0.isNewline }))
         result.hits.append(SearchHit(continuation:continuation,page:source.page,identity:source.identity,revision:source.revision,url:source.url,
-            date:source.date,title:(continuation > 0 ? "跨区块 · " : "") + source.title,line:line,column:column,range:range,preview:snippet))
+            date:source.date,title:(continuation > 0 ? ui("跨区块 · ","Across pages · ") : "") + source.title,line:line,column:column,range:range,preview:snippet))
     }
 
     // For ASCII only, UTF-8 offsets equal TextKit's UTF-16 offsets. KMP avoids
@@ -184,7 +184,7 @@ final class SearchTask {
         let text = source.text as NSString
         let area = source.range
         guard area.location <= text.length, area.length <= text.length-area.location else {
-            throw SearchProblem("选区已失效，请重新选择")
+            throw SearchProblem(ui("选区已失效，请重新选择","Select the text again."))
         }
         let map = LineMap()
         if replacement == nil, try ascii(source,text,map) { result.files += 1; return }
@@ -197,7 +197,7 @@ final class SearchTask {
         expression.enumerateMatches(in:source.text,options:flags,range:area) { [self] match,state,stop in
             if job.isCancelled { stop.pointee = true; return }
             if state.contains(.internalError) || DispatchTime.now().uptimeNanoseconds-start > 10_000_000_000 {
-                problem = SearchProblem("搜索超时或表达式过于复杂，未执行替换")
+                problem = SearchProblem(ui("搜索超时或表达式过于复杂，未执行替换","Search timed out or pattern too complex. Nothing replaced."))
                 stop.pointee = true
                 return
             }
@@ -209,7 +209,7 @@ final class SearchTask {
                     ? expression.replacementString(for:match,in:source.text,offset:0,template:template)
                     : template
                 if output.length + (r.location-cursor) + value.utf16.count > 64*1024*1024 {
-                    problem = SearchProblem("替换结果超过 64 Mi 个 UTF-16 单元，未修改原文")
+                    problem = SearchProblem(ui("替换结果超过 64 Mi 个 UTF-16 单元，未修改原文","Replacement exceeds 64 Mi UTF-16 units. No changes."))
                     stop.pointee = true
                     return
                 }
@@ -222,7 +222,7 @@ final class SearchTask {
         if let problem { throw problem }
         if let output {
             let tail = NSMaxRange(area)-cursor
-            guard output.length+tail <= 64*1024*1024 else { throw SearchProblem("替换结果太长，未修改原文") }
+            guard output.length+tail <= 64*1024*1024 else { throw SearchProblem(ui("替换结果太长，未修改原文","Replacement too long. No changes.")) }
             output.append(text.substring(with:NSRange(location:cursor,length:tail)))
             result.change = output as String
         }
@@ -232,7 +232,7 @@ final class SearchTask {
     func scanPages(_ file:PagedFile,identity:UUID,version:UInt64,title:String) throws {
         let needle = options.mode == .extended ? SearchSpec.unescape(options.query) : options.query
         let width = needle.utf16.count
-        guard options.mode == .regex || width <= 65536 else { throw SearchProblem("跨区块查找内容最多 65,536 个 UTF-16 单元") }
+        guard options.mode == .regex || width <= 65536 else { throw SearchProblem(ui("跨区块查找内容最多 65,536 个 UTF-16 单元","Cross-page queries are limited to 65,536 UTF-16 units.")) }
         // A folded Unicode character may expand. Include one extra scalar
         // on either side for whole-word checks, but never trim by grapheme.
         let ahead = options.mode == .regex ? 0 : (options.sensitive ? width : 6*width) + (options.words ? 2 : 0)
@@ -259,7 +259,7 @@ final class SearchTask {
                 let current = try fetch(index)
                 cached[index] = nil
                 let size = current.utf16.count
-                let label = "区块 \(index+1) · "+title
+                let label = ui("区块 \(index+1) · ","Page \(index+1) · ")+title
                 if options.mode == .regex {
                     var input = SearchSource(current,title:label,identity:identity,revision:version)
                     input.page = index
@@ -324,7 +324,7 @@ final class SearchTask {
         guard let files = fs.enumerator(at:root,includingPropertiesForKeys:Array(keys),
                                          options:[.skipsHiddenFiles,.skipsPackageDescendants],
                                          errorHandler:{ [weak self] _,_ in self?.result.skipped += 1; return true }) else {
-            throw SearchProblem("无法读取文件夹")
+            throw SearchProblem(ui("无法读取文件夹","Cannot read folder"))
         }
         for case let url as URL in files {
             if job.isCancelled { throw CancellationError() }

@@ -1,4 +1,5 @@
 PASS release binary excludes self-test entry points
+PASS LOCALE English / 简体中文
 PASS line map: 300 differential edits, CRLF boundary, clear
 PASS language detection and tokens: .vimrc, init.el, SQL
 PASS UTF-8/BOM, UTF-16LE/BE, CRLF Return, LF conversion, malformed input
@@ -12,7 +13,7 @@ PASS literal search: 120 comparisons against ICU + range restriction
 PASS search literal, words, CRLF escapes, invalid regex, zero width, cancel, row cap
 PASS folder search recursion, filters, UTF-16LE, emoji offsets, symlink/binary skipped, unchanged disk
 PASS selection capture substitution, stale revision rejection, single undo, bookmark movement + wrap
-Search 10.4 MB / 400k matches (first 5000 previews) ms 16.083875
+Search 10.4 MB / 400k matches (first 5000 previews) ms 16.079291
 PASS visible highlight pixels 1764
 PASS result navigation, wrap and highlight invalidation
 PASS multi-cursor: next/all/undo selection, 3-way input, Unicode backspace, CRLF, one undo, vertical insertion, delete, mode exit
@@ -20,7 +21,7 @@ PASS explorer async root, numeric sort, hidden + symlink exclusion, lazy expand,
 PASS FOLD LF + CRLF, physical rows, selection, save bytes, reveal, edit, undo, reset
 PASS OBJECTS Vim ciw/daw/y2i(/di(/ci-quote/vi)y/%/d%/2f1/;/,/dt1/2rz/zc/zo/za/zR; macOS select/jump; Emacs C-M-f/b/u/k and yank
 PASS SYMBOLS 8 languages, UI filter + jump + stale rejection; MCP pagination 100+5, long line, emoji boundary, invalid args
-PASS ROWTOOLS 16 actions, CRLF selection, undo, comments macOS/Vim/Emacs, stale async edit, 120k lines sort ms 10.799958
+PASS ROWTOOLS 16 actions, CRLF selection, undo, comments macOS/Vim/Emacs, stale async edit, 120k lines sort ms 10.540667
 PASS BOUNDARY 307 full ICU differential searches; 420 cross-page hits, UTF8/BOM/LE/BE, empty patch, unsaved pages
 PASS WORKSPACE native reopen, mode/zoom/wrap/marks/selection/sidebar, existing + shortened + missing, malformed state, no body or MCP
 PASS MACRO native input x3 grouped undo/redo, Vim qa 2@a @b @@ Unicode CRLF, Emacs C-x ( ) e, non-keyboard excluded, clear
@@ -31,9 +32,9 @@ PASS COMPLETE Swift Chinese Vimscript Lisp JS Python, nearest rank, stale + mult
 PASS paging: BOM, CRLF, UTF8 edges, copy fallback, sparse variable patches, Save As, repeated save
 PASS UTF16 LE and BE paging, surrogate pairs, CRLF, interior FEFF, variable edit, malformed rejected
 PASS failed page decode leaves original page active
-PASS unsaved search across 130 pages ms 43.761958
-Paged 65 MiB, clone: true pages: 130 open ms 2.315875 through hidden UI ms 53.437 jump incl. dirty commit ms 3.94275 peak RSS before/after 564510720 564510720
-NSDocument save ms 104.14825 clone: true
+PASS unsaved search across 130 pages ms 42.59075
+Paged 65 MiB, clone: true pages: 130 open ms 2.352417 through hidden UI ms 60.274875 jump incl. dirty commit ms 4.465334 peak RSS before/after 642203648 642203648
+NSDocument save ms 104.068667 clone: true
 PASS 65 MiB real file, all bytes checked, save and reopen, edits retained across page changes
 PASS streaming NSDocument second save retains patches and appends exact Unicode; permissions 480
 PASS visible gutter rows [1, 2]
@@ -41,8 +42,8 @@ PASS incremental line index
 PASS Emacs C-e
 PASS disk write
 PASS UTF8 BOM CRLF + Vim x
-10400000 bytes; decode ms 0.6529092788696289 through initial layout + paint ms 50.5979061126709
-index 400k ms 8.923542 10 prepend + last-line lookups ms 5.210417
+10400000 bytes; decode ms 0.6530284881591797 through initial layout + paint ms 44.209957122802734
+index 400k ms 8.862333 10 prepend + last-line lookups ms 5.139333
 PASS launch 1 documents
 PASS --mcp stdio, symbols + exact range + lines, scope, source unchanged
 PASS --mcp-editor stdio, symbols + exact range + lines, scope, source unchanged

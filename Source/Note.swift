@@ -187,7 +187,7 @@ import Cocoa
         gutter.needsDisplay = true
         let r = editor.selectedRange()
         let pos = position(r.location)
-        status.stringValue = editor.tape.status + (sharing == nil ? "" : "MCP ●  ") + "◆  \(editor.state)   │   \(active.rawValue)   │   \(encoding.rawValue) · \(ending.rawValue)   │   Ln \(pos.0)   Col \(pos.1)   Sel \(r.length)   │   \(editor.textStorage!.length) UTF-16   │   \(editor.textContainer?.widthTracksTextView == true ? "自动换行" : "不换行")"
+        status.stringValue = editor.tape.status + (sharing == nil ? "" : "MCP ●  ") + "◆  \(editor.state)   │   \(localizedTitle(active.rawValue))   │   \(encoding.rawValue) · \(ending.rawValue)   │   Ln \(pos.0)   Col \(pos.1)   Sel \(r.length)   │   \(editor.textStorage!.length) UTF-16   │   \(editor.textContainer?.widthTracksTextView == true ? ui("自动换行","Wrap") : ui("不换行","No Wrap"))"
     }
     @objc func scrolled() {
         if editor.suggestions != nil { editor.clearSuggestions() }

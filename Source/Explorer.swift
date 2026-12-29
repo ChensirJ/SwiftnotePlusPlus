@@ -63,15 +63,15 @@ final class Explorer:NSView, NSOutlineViewDataSource, NSOutlineViewDelegate {
             b.autoresizingMask = .minYMargin
             addSubview(b)
         }
-        button("folder.badge.plus","选择文件夹",frame.width-62,#selector(choose))
-        button("arrow.clockwise","刷新",frame.width-33,#selector(refresh))
+        button("folder.badge.plus",ui("选择文件夹","Choose Folder"),frame.width-62,#selector(choose))
+        button("arrow.clockwise",ui("刷新","Refresh"),frame.width-33,#selector(refresh))
         refresh()
     }
     required init?(coder:NSCoder) { fatalError() }
     @objc func choose() { note?.chooseFolder(nil) }
     @objc func refresh() {
         root = Branch(root.url,true)
-        title.stringValue = "读取中… " + root.url.lastPathComponent
+        title.stringValue = ui("读取中… ","Loading… ") + root.url.lastPathComponent
         title.toolTip = root.url.path
         tree.reloadData()
         load(root)
@@ -86,11 +86,11 @@ final class Explorer:NSView, NSOutlineViewDataSource, NSOutlineViewDelegate {
                 node.loading = false
                 do {
                     node.children = try result.get()
-                    if node === self.root { self.title.stringValue = node.url.lastPathComponent + (node.children?.isEmpty == true ? " · 空" : "") }
+                    if node === self.root { self.title.stringValue = node.url.lastPathComponent + (node.children?.isEmpty == true ? ui(" · 空"," · Empty") : "") }
                 }
                 catch {
                     node.children = []
-                    self.title.stringValue = "无法读取 · 点击刷新"
+                    self.title.stringValue = ui("无法读取 · 点击刷新","Cannot read · Click to retry")
                     self.title.toolTip = error.localizedDescription
                 }
                 if self.root === node { self.tree.reloadData() }

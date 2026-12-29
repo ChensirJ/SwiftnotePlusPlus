@@ -262,11 +262,11 @@ extension Editor {
     func commandPrompt() { prompt(true) }
     private func prompt(_ vim:Bool) {
         let alert = NSAlert()
-        alert.messageText = vim ? "Vim · :w   :q   :wq   :行号" : "跳转到行"
+        alert.messageText = vim ? ui("Vim · :w   :q   :wq   :行号","Vim · :w   :q   :wq   :line") : ui("跳转到行","Go to Line")
         let field = NSTextField(frame:NSRect(x:0,y:0,width:280,height:25))
         alert.accessoryView = field
-        alert.addButton(withTitle:"执行")
-        alert.addButton(withTitle:"取消")
+        alert.addButton(withTitle:ui("执行","Run"))
+        alert.addButton(withTitle:ui("取消","Cancel"))
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn,
               let doc = window?.windowController?.document as? Note else { return }

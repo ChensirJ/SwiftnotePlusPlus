@@ -73,12 +73,12 @@ struct CompletionRequest {
         regex.enumerateMatches(in:fragment,range:NSRange(location:0,length:s.length)) { m,_,_ in
             guard let r = m?.range, base+r.location != range.location,
                   !(base > 0 && r.location == 0),!(truncated && NSMaxRange(r) == s.length) else { return }
-            add(s.substring(with:r),"文档",abs(base+r.location-range.location))
+            add(s.substring(with:r),ui("文档","Document"),abs(base+r.location-range.location))
         }
         for keyword in language.keywords.split(separator:" ") {
             let word = String(keyword)
             if word.count > prefix.count && word.lowercased().hasPrefix(prefix.lowercased()) {
-                add(word,"关键字",80000)
+                add(word,ui("关键字","Keyword"),80000)
             }
         }
         return Array(found.values.sorted {
@@ -104,7 +104,7 @@ final class CompletionList:NSView {
         layer?.borderColor = NSColor.separatorColor.cgColor
         setAccessibilityElement(true)
         setAccessibilityRole(.list)
-        setAccessibilityLabel("代码补全")
+        setAccessibilityLabel(ui("代码补全","Code Completion"))
     }
     required init?(coder:NSCoder) { nil }
     func move(_ delta:Int) {
@@ -187,7 +187,7 @@ extension Editor {
         guard list.request.valid(self) else { return }
         let word = list.entries[list.index].word
         replace(list.request.range,with:word)
-        undoManager?.setActionName("代码补全")
+        undoManager?.setActionName(ui("代码补全","Code Completion"))
     }
     func suggestionKey(_ e:NSEvent) -> Bool {
         let key = e.charactersIgnoringModifiers ?? ""

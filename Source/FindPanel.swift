@@ -1,7 +1,7 @@
 import Cocoa
 
 extension Note {
-    var searchTitle:String { pages.map { displayName + " · 区块 " + String($0.current+1) } ?? displayName }
+    var searchTitle:String { pages.map { displayName + ui(" · 区块 "," · Page ") + String($0.current+1) } ?? displayName }
     func searchSource(_ selection:NSRange? = nil) -> SearchSource {
         SearchSource(editor.string,title:searchTitle,url:fileURL,identity:documentID,revision:revision,range:selection)
     }
@@ -12,7 +12,7 @@ extension Note {
               editor.isEditable, !editor.hasMarkedText(), output.total > 0,
               let value = output.change, NSMaxRange(input.range) <= editor.backing.length else { return false }
         editor.replace(input.range,with:value,caret:input.range.location)
-        editor.undoManager?.setActionName("全部替换")
+        editor.undoManager?.setActionName(ui("全部替换","Replace All"))
         return true
     }
 
@@ -49,9 +49,9 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
     let replacement = NSTextField()
     let mode = NSPopUpButton()
     let scope = NSPopUpButton()
-    let sensitive = NSButton(checkboxWithTitle:"区分大小写",target:nil,action:nil)
-    let whole = NSButton(checkboxWithTitle:"全词",target:nil,action:nil)
-    let dotAll = NSButton(checkboxWithTitle:"点号匹配换行",target:nil,action:nil)
+    let sensitive = NSButton(checkboxWithTitle:ui("区分大小写","Match Case"),target:nil,action:nil)
+    let whole = NSButton(checkboxWithTitle:ui("全词","Whole Words"),target:nil,action:nil)
+    let dotAll = NSButton(checkboxWithTitle:ui("点号匹配换行","Dot Matches Newlines"),target:nil,action:nil)
     private let filters = NSTextField()
     private let folder = NSButton()
     private var root:URL?
@@ -69,7 +69,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         super.init()
         queue.maxConcurrentOperationCount = 1
         queue.qualityOfService = .userInitiated
-        window.title = "查找与替换"
+        window.title = ui("查找与替换","Find and Replace")
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.contentMinSize = NSSize(width:760,height:388)
@@ -89,7 +89,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
             b.action = action
             add(b,x,y,w,30,[.minXMargin,.minYMargin])
         }
-        for (field,text,y) in [(query,"查找内容",452),(replacement,"替换为",418)] {
+        for (field,text,y) in [(query,ui("查找内容","Find"),452),(replacement,ui("替换为","Replace with"),418)] {
             field.placeholderString = text
             field.setAccessibilityLabel(text)
             field.target = self
@@ -98,12 +98,12 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
             field.usesSingleLineMode = true
             add(field,16,CGFloat(y),508,26,[.width,.minYMargin])
         }
-        button(NSButton(),"查找全部",#selector(search),536,450,102)
-        button(cancel,"停止",#selector(stop),642,450,102)
-        button(markButton,"书签标记",#selector(mark),536,416,102)
-        button(replaceButton,"全部替换…",#selector(replaceAll),642,416,102)
-        mode.addItems(withTitles:["普通文本","扩展转义","正则表达式"])
-        scope.addItems(withTitles:["当前文档","当前选区","所有打开的文档","文件夹"])
+        button(NSButton(),ui("查找全部","Find All"),#selector(search),536,450,102)
+        button(cancel,ui("停止","Stop"),#selector(stop),642,450,102)
+        button(markButton,ui("书签标记","Bookmark"),#selector(mark),536,416,102)
+        button(replaceButton,ui("全部替换…","Replace All…"),#selector(replaceAll),642,416,102)
+        mode.addItems(withTitles:[ui("普通文本","Literal"),ui("扩展转义","Extended"),ui("正则表达式","Regex")])
+        scope.addItems(withTitles:[ui("当前文档","Current Document"),ui("当前选区","Selection"),ui("所有打开的文档","All Open Documents"),ui("文件夹","Folder")])
         mode.target = self
         mode.action = #selector(adjust)
         scope.target = self
@@ -118,11 +118,11 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         folder.bezelStyle = .rounded
         folder.target = self
         folder.action = #selector(browse)
-        folder.title = "选取文件夹…"
+        folder.title = ui("选取文件夹…","Choose Folder…")
         folder.cell?.lineBreakMode = .byTruncatingMiddle
         add(folder,12,341,332,30)
-        filters.placeholderString = "*.swift;*.txt  留空搜索所有文件"
-        filters.setAccessibilityLabel("文件过滤")
+        filters.placeholderString = ui("*.swift;*.txt  留空搜索所有文件","*.swift;*.txt  Leave blank for all files")
+        filters.setAccessibilityLabel(ui("文件过滤","File Filter"))
         add(filters,354,343,388,26,[.width,.minYMargin])
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
@@ -130,7 +130,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         table.rowHeight = 24
         table.usesAlternatingRowBackgroundColors = true
         table.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
-        for (name,width) in [("文档",165),("行 : 列",90),("匹配行",446)] {
+        for (name,width) in [(ui("文档","Document"),165),(ui("行 : 列","Line : Col"),90),(ui("匹配行","Matching Line"),446)] {
             let column = NSTableColumn(identifier:.init(name))
             column.title = name
             column.width = CGFloat(width)
@@ -151,14 +151,14 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
 
     func present(_ note:Note,scope requested:Int) {
         owner = note
-        window.title = "查找与替换 · "+note.searchTitle
+        window.title = ui("查找与替换 · ","Find and Replace · ")+note.searchTitle
         let r = note.editor.selectedRange()
         if requested == 0 && r.length > 0 && r.length <= 512 {
             let part = note.editor.backing.substring(with:r)
             if !part.contains(where:\.isNewline) { query.stringValue = part }
         }
-        scope.item(at:0)?.title = note.pages == nil ? "当前文档" : "当前区块"
-        if note.pages != nil && scope.numberOfItems == 4 { scope.addItem(withTitle:"所有区块") }
+        scope.item(at:0)?.title = note.pages == nil ? ui("当前文档","Current Document") : ui("当前区块","Current Page")
+        if note.pages != nil && scope.numberOfItems == 4 { scope.addItem(withTitle:ui("所有区块","All Pages")) }
         if note.pages == nil && scope.numberOfItems == 5 { scope.removeItem(at:4) }
         scope.selectItem(at:requested)
         adjust()
@@ -207,8 +207,8 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         dotAll.isEnabled = mode.indexOfSelectedItem == 2
         replaceButton.isEnabled = scope.indexOfSelectedItem < 2
         markButton.isEnabled = replaceButton.isEnabled
-        info.stringValue = disk ? "只搜索磁盘文件，双击结果跳转。隐藏文件、符号链接及超过 32 MiB 的文件会跳过。" : "回车查找全部，双击结果跳转。正则替换可使用 $1、$2。"
-        if scope.indexOfSelectedItem == 4 { info.stringValue = "搜索所有区块（包含尚未保存的修改）。匹配不跨区块，行列号按区块计算。" }
+        info.stringValue = disk ? ui("只搜索磁盘文件，双击结果跳转。隐藏文件、符号链接及超过 32 MiB 的文件会跳过。","Searches disk only. Double-click to jump. Skips hidden files, symlinks and files over 32 MiB.") : ui("回车查找全部，双击结果跳转。正则替换可使用 $1、$2。","Return to search. Double-click to jump. Use $1, $2 in regex replacements.")
+        if scope.indexOfSelectedItem == 4 { info.stringValue = ui("搜索所有区块（包含尚未保存的修改）。匹配不跨区块，行列号按区块计算。","Includes unsaved edits. Matches and line numbers are page-local.") }
     }
 
     @objc func browse() {
@@ -228,7 +228,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         running?.cancel()
         running = nil
         cancel.isEnabled = false
-        info.stringValue = "已停止"
+        info.stringValue = ui("已停止","Stopped")
     }
 
     @objc func search() { run(.list) }
@@ -240,16 +240,16 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         stop()
         display([])
         guard let note = owner, !note.windowControllers.isEmpty else {
-            info.stringValue = "原文档已关闭，请从要搜索的文档重新打开面板"; return
+            info.stringValue = ui("原文档已关闭，请从要搜索的文档重新打开面板","Reopen this panel from an open document."); return
         }
         let kind = scope.indexOfSelectedItem
         let selection = note.editor.selectedRange()
-        if kind == 1 && selection.length == 0 { info.stringValue = "请先选中文字"; return }
+        if kind == 1 && selection.length == 0 { info.stringValue = ui("请先选中文字","Select text first."); return }
         if kind == 3 && root == nil { browse(); return }
         if kind > 1 && intent != .list { return }
         let sources:[SearchSource]
         let full = kind == 4 ? note.pages?.snapshot(note.editor.string) : nil
-        let identity = note.documentID, version = note.contentVersion, title = note.displayName ?? "文档"
+        let identity = note.documentID, version = note.contentVersion, title = note.displayName ?? ui("文档","Document")
         if kind >= 3 { sources = [] }
         else if kind == 2 {
             sources = docs.documents.compactMap { doc in
@@ -284,37 +284,37 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         }
         running = op
         cancel.isEnabled = true
-        info.stringValue = "正在搜索…"
+        info.stringValue = ui("正在搜索…","Searching…")
         queue.addOperation(op)
     }
 
     func finish(_ output:SearchOutput,_ intent:Intent,_ source:SearchSource?) {
         display(output.hits)
-        let units = scope.indexOfSelectedItem == 4 ? "个区块" : "份文档"
-        let limited = hits.count < output.total ? "，显示前 \(hits.count) 条" : ""
-        info.stringValue = "\(output.files) \(units) · \(output.total) 处匹配\(limited) · 跳过 \(output.skipped) 项"
+        let units = scope.indexOfSelectedItem == 4 ? ui("个区块","pages") : ui("份文档","documents")
+        let limited = hits.count < output.total ? ui("，显示前 \(hits.count) 条",", showing first \(hits.count)") : ""
+        info.stringValue = ui("\(output.files) \(units) · \(output.total) 处匹配\(limited) · 跳过 \(output.skipped) 项","\(output.files) \(units) · \(output.total) matches\(limited) · \(output.skipped) skipped")
         guard intent != .list, output.total > 0, let note = owner, let source else { return }
-        guard note.revision == source.revision else { info.stringValue = "文档已变化，请重新查找"; return }
+        guard note.revision == source.revision else { info.stringValue = ui("文档已变化，请重新查找","Document changed. Find again."); return }
         if intent == .bookmark {
-            guard hits.count == output.total else { info.stringValue = "超过 5000 条，缩小范围后再标记"; return }
+            guard hits.count == output.total else { info.stringValue = ui("超过 5000 条，缩小范围后再标记","Over 5,000 matches. Narrow the search first."); return }
             note.markHits(hits)
-            info.stringValue = "已标记 \(Set(hits.map(\.line)).count) 行"
+            info.stringValue = ui("已标记 \(Set(hits.map(\.line)).count) 行","Bookmarked \(Set(hits.map(\.line)).count) lines")
             return
         }
         let alert = NSAlert()
-        alert.messageText = "替换 \(source.title) 中的 \(output.total) 处匹配？"
-        alert.informativeText = "仅修改当前文档，尚未保存到磁盘。可按 ⌘Z 一次撤销。"
-        alert.addButton(withTitle:"替换")
-        alert.addButton(withTitle:"取消")
+        alert.messageText = ui("替换 \(source.title) 中的 \(output.total) 处匹配？","Replace \(output.total) matches in \(source.title)?")
+        alert.informativeText = ui("仅修改当前文档，尚未保存到磁盘。可按 ⌘Z 一次撤销。","Only edits this document in memory. Undo with ⌘Z.")
+        alert.addButton(withTitle:ui("替换","Replace"))
+        alert.addButton(withTitle:ui("取消","Cancel"))
         alert.beginSheetModal(for:window) { [weak self,weak note] result in
             guard result == .alertFirstButtonReturn, let self, let note else { return }
             if note.applySearch(output,to:source) {
                 self.display([])
-                self.info.stringValue = "已替换 \(output.total) 处，按 ⌘Z 撤销"
+                self.info.stringValue = ui("已替换 \(output.total) 处，按 ⌘Z 撤销","Replaced \(output.total) matches. ⌘Z to undo.")
                 self.window.orderOut(nil)
                 note.editor.window?.makeKeyAndOrderFront(nil)
                 note.editor.window?.makeFirstResponder(note.editor)
-            } else { self.info.stringValue = "文档已关闭或发生变化，未执行替换" }
+            } else { self.info.stringValue = ui("文档已关闭或发生变化，未执行替换","Document closed or changed. Nothing replaced.") }
         }
     }
 
@@ -326,8 +326,8 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         field.identifier = column.identifier
         field.lineBreakMode = .byTruncatingTail
         switch column.title {
-        case "文档": field.stringValue = hit.title
-        case "行 : 列": field.stringValue = "\(hit.line) : \(hit.column)"
+        case ui("文档","Document"): field.stringValue = hit.title
+        case ui("行 : 列","Line : Col"): field.stringValue = "\(hit.line) : \(hit.column)"
         default:
             field.font = .monospacedSystemFont(ofSize:12,weight:.regular)
             field.stringValue = hit.preview
@@ -340,7 +340,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         let hit = hits[table.selectedRow]
         func reveal(_ doc:Note?) {
             guard let doc, let editor = doc.editor, NSMaxRange(hit.range) <= editor.backing.length else {
-                info.stringValue = "文档已关闭或已更改"; return
+                info.stringValue = ui("文档已关闭或已更改","Document closed or changed"); return
             }
             doc.showWindows()
             editor.window?.makeKeyAndOrderFront(nil)
@@ -349,26 +349,26 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
             editor.scrollRangeToVisible(hit.range)
             window.orderOut(nil)
             editor.showFindIndicator(for:hit.range)
-            if hit.continuation > 0 { doc.statusMessage("跨区块匹配 · 仅选中起始部分，后续还有 \(hit.continuation) 个 UTF-16 单元") }
+            if hit.continuation > 0 { doc.statusMessage(ui("跨区块匹配 · 仅选中起始部分，后续还有 \(hit.continuation) 个 UTF-16 单元","Match continues on next page · \(hit.continuation) UTF-16 units not selected")) }
         }
         if let id = hit.identity {
             let note = docs.documents.compactMap { $0 as? Note }.first { $0.documentID == id }
             if let page = hit.page {
                 guard let note, note.contentVersion == hit.revision, note.pages != nil else {
-                    info.stringValue = "文件已修改，请重新搜索"; return
+                    info.stringValue = ui("文件已修改，请重新搜索","File modified. Search again."); return
                 }
                 do { try note.showPage(page) } catch { info.stringValue = error.localizedDescription; return }
                 guard note.pages?.current == page else { return }
                 note.editor.matches = hits.filter { $0.page == page }.map(\.range)
-            } else if note?.revision != hit.revision { info.stringValue = "文档已变化，请重新搜索"; return }
+            } else if note?.revision != hit.revision { info.stringValue = ui("文档已变化，请重新搜索","Document changed. Search again."); return }
             reveal(note)
         } else if let url = hit.url {
             guard let date = hit.date, (try? url.resourceValues(forKeys:[.contentModificationDateKey]))?.contentModificationDate == date else {
-                info.stringValue = "磁盘文件已变化，请重新搜索"; return
+                info.stringValue = ui("磁盘文件已变化，请重新搜索","File changed on disk. Search again."); return
             }
             docs.openDocument(withContentsOf:url,display:true) { document,_,_ in
                 guard let note = document as? Note, !note.isDocumentEdited, note.fileModificationDate == date else {
-                    self.info.stringValue = "磁盘内容与编辑器不一致，请在文档内搜索"; return
+                    self.info.stringValue = ui("磁盘内容与编辑器不一致，请在文档内搜索","Disk and editor differ. Search in the document instead."); return
                 }
                 reveal(note)
             }

@@ -133,23 +133,23 @@ extension Editor {
         let selection = selectedRange()
         let whole = selection.length == 0 && comment == nil
         if whole && doc.pages != nil {
-            doc.statusMessage("请先选择当前区块中要处理的行")
+            doc.statusMessage(ui("请先选择当前区块中要处理的行","Select lines in this page first."))
             return
         }
         let area = whole ? NSRange(location:0,length:backing.length) : selectedRows(selection)
         guard area.length > 0 else { return }
         let revision = doc.revision
         let source = backing.substring(with:area)
-        let label = comment == nil ? action.rawValue : "切换行注释"
+        let label = comment == nil ? localizedTitle(action.rawValue) : ui("切换行注释","Toggle Line Comment")
         let finish:(String?) -> Void = { [weak self,weak doc] value in
             guard let self,let doc else { return }
             self.transforming = false
             guard doc.revision == revision, self.selectedRange() == selection, self.isEditable,
                   self.multi.isEmpty, !self.hasMarkedText(), self.window != nil else {
-                doc.statusMessage("正文或选区已更改，未应用"+label)
+                doc.statusMessage(ui("正文或选区已更改，未应用","Text or selection changed. Nothing applied.")+label)
                 return
             }
-            guard let value else { doc.statusMessage("超过 100 万行，请分段选择处理"); return }
+            guard let value else { doc.statusMessage(ui("超过 100 万行，请分段选择处理","Over a million lines. Select smaller ranges.")); return }
             guard !value.utf8.elementsEqual(source.utf8) else { doc.update(); return }
             self.vim.reset(); self.emacs.cancel()
             self.replace(area,with:value,caret:area.location)
@@ -168,7 +168,7 @@ extension Editor {
         }
         if area.length < 32768 { finish(RowTools.apply(action,to:source,comment:comment)); return }
         transforming = true
-        doc.statusMessage("正在处理 · "+label)
+        doc.statusMessage(ui("正在处理 · ","Processing · ")+label)
         DispatchQueue.global(qos:.userInitiated).async {
             let value = RowTools.apply(action,to:source,comment:comment)
             DispatchQueue.main.async { finish(value) }
