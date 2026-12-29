@@ -5,6 +5,7 @@
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
   <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.18</p>
+  <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
 ## About
@@ -108,3 +109,7 @@ open './Swiftnote++.app'
 The scripts invoke Swift directly and use system frameworks. The [test summary](verification.txt) covers editor behavior, search, paging, macros and both MCP modes. For the optional large-file test, reserve at least 4 GiB of temporary disk space and run `SWIFTNOTE_GB_TEST=1 bash Source/check.sh`.
 
 **Source map** · [App menus](Source/main.swift) · [Editor](Source/Editor.swift) · [Paging](Source/PagedFile.swift) · [MCP](Source/MCP.swift) · [Tests](Source/Tests) · [Icon artwork](Source/Artwork/Icon.swift)
+
+## License
+
+This project is licensed under the [MIT + No Capture License (MITNC-1.1)](LICENSE) (`SPDX-License-Identifier: LicenseRef-MITNC-1.1`), a source-available license (not OSI open source).

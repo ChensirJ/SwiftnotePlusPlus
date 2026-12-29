@@ -5,6 +5,7 @@
   <p><a href="README.md">English</a> · <b>简体中文</b></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">下载最新版本</a> · <a href="#keys">快捷键</a> · <a href="#mcp">MCP</a> · <a href="#build">构建与测试</a></p>
   <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.18</p>
+  <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
 ## 项目介绍
@@ -108,3 +109,7 @@ open './Swiftnote++.app'
 构建脚本直接调用 Swift，使用系统框架。[测试摘要](verification.txt)覆盖编辑、搜索、分块、宏和两种 MCP 模式。可选大文件测试需至少 4 GiB 临时空间，执行 `SWIFTNOTE_GB_TEST=1 bash Source/check.sh`。
 
 **源码导航** · [应用菜单](Source/main.swift) · [编辑器](Source/Editor.swift) · [大文件](Source/PagedFile.swift) · [MCP](Source/MCP.swift) · [测试](Source/Tests) · [图标绘制](Source/Artwork/Icon.swift)
+
+## 许可证
+
+本项目采用 [MIT + No Capture License (MITNC-1.1)](LICENSE)（`SPDX-License-Identifier: LicenseRef-MITNC-1.1`），属于源码可用协议（非 OSI 开源协议）。
