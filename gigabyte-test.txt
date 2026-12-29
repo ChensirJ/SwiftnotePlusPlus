@@ -1,0 +1,9 @@
+PASS release binary excludes self-test entry points
+PASS paging: BOM, CRLF, UTF8 edges, copy fallback, sparse variable patches, Save As, repeated save
+PASS UTF16 LE and BE paging, surrogate pairs, CRLF, interior FEFF, variable edit, malformed rejected
+PASS failed page decode leaves original page active
+PASS unsaved search across 2048 pages ms 698.575791
+Paged 1024 MiB, clone: true pages: 2048 open ms 27.301125 through hidden UI ms 185.576708 jump incl. dirty commit ms 3.957875 peak RSS before/after 38748160 115163136
+NSDocument save ms 110.750416 clone: true
+PASS 1024 MiB real file, all bytes checked, save and reopen, edits retained across page changes
+           116703232  maximum resident set size

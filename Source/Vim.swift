@@ -1,0 +1,367 @@
+import Cocoa
+
+final class VimState {
+    var insert = false
+    var anchor:Int?
+    var head = 0
+    var linewise = false
+    var argument:String?
+    var lastFind:(String,String)?
+    var pending = ""
+    var count = 0
+    var outer = 0
+    var register:(text:String,linewise:Bool)?
+    var label:String {
+        if insert { return "INSERT" }
+        let base = anchor == nil ? "NORMAL" : linewise ? "V-LINE" : "VISUAL"
+        let digits = (outer == 0 ? "" : String(outer))+pending+(count == 0 ? "" : String(count))
+        if let argument { return base+" · "+digits+argument }
+        return digits.isEmpty ? base : "\(base) · \(digits)"
+    }
+    func reset() {
+        insert = false
+        anchor = nil
+        linewise = false
+        argument = nil
+        pending = ""
+        count = 0
+        outer = 0
+    }
+}
+
+extension Editor {
+    // Vim small words distinguish punctuation runs; W/B treat them as part of a WORD.
+    private func kind(_ index:Int,wide:Bool) -> Int {
+        let u = backing.character(at:index)
+        if u == 95 { return 1 }
+        guard let scalar = Unicode.Scalar(u) else { return 2 }
+        if CharacterSet.whitespacesAndNewlines.contains(scalar) { return 0 }
+        return wide || CharacterSet.alphanumerics.contains(scalar) ? 1 : 2
+    }
+
+    func word(_ from:Int,_ key:String) -> Int {
+        var i = from
+        let n = backing.length, wide = key == key.uppercased()
+        if key.lowercased() == "b" {
+            while i > 0 && kind(previous(i),wide:wide) == 0 { i = previous(i) }
+            guard i > 0 else { return i }
+            let first = kind(previous(i),wide:wide)
+            while i > 0 && kind(previous(i),wide:wide) == first { i = previous(i) }
+        } else if key.lowercased() == "e" {
+            i = next(i)
+            while i < n && kind(i,wide:wide) == 0 { i = next(i) }
+            guard i < n else { return i }
+            let first = kind(i,wide:wide)
+            while next(i) < n && kind(next(i),wide:wide) == first { i = next(i) }
+        } else if i < n {
+            let first = kind(i,wide:wide)
+            while i < n && kind(i,wide:wide) == first { i = next(i) }
+            while i < n && kind(i,wide:wide) == 0 { i = next(i) }
+        }
+        return i
+    }
+
+    private func nonblank(_ line:Row) -> Int {
+        let range = backing.rangeOfCharacter(from:.whitespaces.inverted,options:[],range:line.body)
+        return range.location == NSNotFound ? line.content : range.location
+    }
+
+    private func vimMotion(_ key:String,from p:Int,count:Int,explicit:Bool) -> Int? {
+        let line = row(at:p)
+        var q = p
+        switch key {
+        case "h","l":
+            for _ in 0..<count {
+                if key == "h" && q > line.start { q = previous(q) }
+                else if key == "l" && q < line.content { q = next(q) }
+                else { break }
+            }
+        case "j","k": q = vertical(p,by:key == "j" ? count : -count)
+        case "0": q = line.start
+        case "^": q = nonblank(line)
+        case "$": q = row(at:vertical(p,by:count-1)).content
+        case "gg","G":
+            if explicit, let document = window?.windowController?.document as? Note {
+                q = document.offset(line:count) ?? backing.length
+            } else { q = key == "gg" ? 0 : backing.length }
+            q = nonblank(row(at:q))
+        case "w","b","e","W","B","E":
+            for _ in 0..<count {
+                let dest = word(q,key)
+                if dest == q { break }
+                q = dest
+            }
+        default: return nil
+        }
+        return q
+    }
+
+    private func visual(_ position:Int) {
+        guard let anchor = vim.anchor else { return }
+        let a = min(anchor,position), b = max(anchor,position)
+        vim.head = position
+        let range = vim.linewise ? span(row(at:a).start,row(at:b).end) : span(a,next(b))
+        setSelectedRange(range)
+        scrollRangeToVisible(NSRange(location:position,length:0))
+    }
+
+    private func operate(_ op:String,_ selection:NSRange,lines:Bool,origin:Int) {
+        let s = backing
+        guard selection.location <= s.length, selection.length <= s.length-selection.location else { return }
+        let text = s.substring(with:selection)
+        vim.reset()
+        if op == ">" || op == "<" {
+            indent(selection,reverse:op == "<")
+            return
+        }
+        if !text.isEmpty || lines { vim.register = (text,lines) }
+        if op == "y" { cursor(origin); return }
+        var removal = selection
+        if lines && op == "d" && NSMaxRange(selection) == s.length &&
+            selection.location > 0 && text.last?.isNewline != true {
+            removal = span(previous(selection.location),s.length)
+        }
+        let replacement = lines && op == "c" && text.last?.isNewline == true ? ending.text : ""
+        if removal.length > 0 { replace(removal,with:replacement,caret:removal.location) }
+        if op == "c" { vim.insert = true }
+    }
+
+    private func put(before:Bool,count:Int,position:Int) {
+        guard let register = vim.register else { NSSound.beep(); return }
+        var value = register.text
+        guard count == 1 || value.utf16.count+2 <= 16*1024*1024/count else { NSSound.beep(); return }
+        let line = row(at:position)
+        var at = before ? position : min(next(position),line.content)
+        var caret = at
+        if register.linewise {
+            if value.last?.isNewline != true { value += ending.text }
+            value = String(repeating:value,count:count)
+            at = before ? line.start : line.end
+            caret = at
+            if !before && line.content == line.end {
+                if value.last?.isNewline == true { value.removeLast() }
+                value = ending.text+value
+                caret += ending.text.utf16.count
+            }
+        } else {
+            value = String(repeating:value,count:count)
+            caret = at+value.utf16.count-(value.last.map { String($0).utf16.count } ?? 0)
+        }
+        replace(NSRange(location:at,length:0),with:value,caret:caret)
+    }
+
+    func normal(_ key:String) {
+        defer { refresh() }
+        let v = vim
+        let selected = selectedRange()
+        let p = v.anchor == nil ? selected.location : min(v.head,backing.length)
+        let isVisual = v.anchor != nil
+        let n = min(99999,max(1,v.outer)*max(1,v.count))
+        if vimTape(key,count:n) { return }
+        if v.pending == "g" && key == "c" {
+            if isVisual { v.reset(); toggleLineComment(nil) } else { v.pending = "gc" }
+            return
+        }
+        if v.pending == "gc" {
+            v.reset()
+            if key == "c" {
+                if n > 1 { setSelectedRange(span(row(at:p).start,row(at:vertical(p,by:n-1)).end)) }
+                toggleLineComment(nil)
+            }
+            return
+        }
+        if let prefix = v.argument {
+            let op = v.pending
+            v.argument = nil; v.pending = ""; v.count = 0; v.outer = 0
+            if prefix == "z" {
+                guard let doc = delegate as? Note else { return }
+                if key == "R" { doc.expandFolds(nil); return }
+                let header = row(at:p).content
+                let folded = doc.folds.contains(header)
+                if key == "a" || (key == "o" && folded) || (key == "c" && !folded) {
+                    v.reset()
+                    doc.foldBlock(selected)
+                }
+                return
+            }
+            if prefix == "i" || prefix == "a" {
+                guard let r = textObject(at:p,key:key,around:prefix == "a",count:n) else { return }
+                if isVisual {
+                    v.linewise = false; v.anchor = r.location
+                    v.head = r.length > 0 ? previous(NSMaxRange(r)) : r.location
+                    setSelectedRange(r); scrollRangeToVisible(r)
+                } else {
+                    if r.length == 0 && op == "c" { cursor(r.location) }
+                    operate(op,r,lines:false,origin:p)
+                }
+            } else if prefix == "r" {
+                guard key.count == 1, key.first?.isNewline == false,
+                      key.utf16.count <= 16*1024*1024/n,
+                      let scalar = key.unicodeScalars.first, scalar.value >= 32,
+                      !(0xF700...0xF8FF).contains(scalar.value), scalar.value != 127 else { return }
+                var end = p
+                let limit = row(at:p).content
+                for _ in 0..<n { guard end < limit else { return }; end = next(end) }
+                replace(span(p,end),with:String(repeating:key,count:n),caret:p+(n-1)*key.utf16.count)
+            } else {
+                v.lastFind = (prefix,key)
+                seek(prefix,key,at:p,count:n,op:op,repeating:false)
+            }
+            return
+        }
+        if (key == "z" && v.pending.isEmpty) || ["f","F","t","T"].contains(key) || (key == "r" && v.pending.isEmpty && !isVisual) ||
+            (["i","a"].contains(key) && (isVisual || ["c","d","y"].contains(v.pending))) {
+            if !v.pending.hasSuffix("g") { v.argument = key }
+            return
+        }
+        if key == ";" || key == "," || key == "%" {
+            let op = v.pending
+            v.pending = ""; v.outer = 0; v.count = 0
+            guard !op.hasSuffix("g") else { return }
+            if key == "%" {
+                guard let q = matching(p,scanLine:true) else { return }
+                if isVisual { visual(q) }
+                else if op.isEmpty { cursor(q) }
+                else { operate(op,span(min(p,q),next(max(p,q))),lines:false,origin:p) }
+            } else if let (prefix,target) = v.lastFind {
+                let reverse = ["f":"F","F":"f","t":"T","T":"t"]
+                seek(key == "," ? reverse[prefix] ?? prefix : prefix,target,at:p,count:n,op:op,repeating:true)
+            }
+            return
+        }
+        if let digit = Int(key), (0...9).contains(digit), digit > 0 || v.count > 0 {
+            v.count = min(99999,v.count*10+digit)
+            return
+        }
+        if !isVisual && v.pending.isEmpty && ["d","c","y",">","<"].contains(key) {
+            v.pending = key
+            v.outer = v.count
+            v.count = 0
+            return
+        }
+        if key == "g" && !v.pending.hasSuffix("g") { v.pending += "g"; return }
+        let explicit = v.count > 0 || v.outer > 0
+        let motion = v.pending.hasSuffix("g") ? "g"+key : key
+        let op = v.pending.hasSuffix("g") ? String(v.pending.dropLast()) : v.pending
+        v.pending = ""
+        v.count = 0
+        v.outer = 0
+        let line = row(at:p)
+        if isVisual && ["y","d","c","x",">","<"].contains(key) {
+            operate(key == "x" ? "d" : key,selected,lines:v.linewise,origin:selected.location)
+            return
+        }
+        if !op.isEmpty && op == motion {
+            let last = row(at:vertical(p,by:n-1))
+            operate(op,span(line.start,last.end),lines:true,origin:p)
+            return
+        }
+        if var q = vimMotion(motion,from:p,count:n,explicit:explicit) {
+            if !op.isEmpty {
+                if ["j","k","G","gg"].contains(motion) {
+                    let range = span(row(at:min(p,q)).start,row(at:max(p,q)).end)
+                    operate(op,range,lines:true,origin:p)
+                } else {
+                    if motion == "e" || motion == "E" { q = next(q) }
+                    if (motion == "w" || motion == "W") && q > p {
+                        if q > line.content && n == 1 { q = line.content }
+                        if op == "c" && p < line.content && kind(p,wide:false) != 0 {
+                            while q > p && kind(previous(q),wide:false) == 0 { q = previous(q) }
+                        }
+                    }
+                    operate(op,span(p,q),lines:false,origin:p)
+                }
+            } else {
+                let goal = row(at:q)
+                if q == goal.content && q > goal.start { q = previous(q) }
+                if isVisual { visual(q) } else { cursor(q) }
+            }
+            return
+        }
+        guard op.isEmpty else { return }
+        if key == "v" || key == "V" {
+            if isVisual && v.linewise == (key == "V") { v.reset(); cursor(p); return }
+            if !isVisual { v.anchor = p }
+            v.linewise = key == "V"
+            visual(p)
+            return
+        }
+        if isVisual { return }
+        switch key {
+        case "i": v.insert = true
+        case "a": cursor(min(line.content,next(p))); v.insert = true
+        case "A": cursor(line.content); v.insert = true
+        case "I": cursor(nonblank(line)); v.insert = true
+        case "o","O":
+            openVimLine(line,below:key == "o")
+        case "D","C": operate(key == "C" ? "c" : "d",span(p,line.content),lines:false,origin:p)
+        case "x","X","s":
+            var q = p
+            for _ in 0..<n {
+                if key == "X" && q > line.start { q = previous(q) }
+                else if key != "X" && q < line.content { q = next(q) }
+                else { break }
+            }
+            operate(key == "s" ? "c" : "d",selected.length > 0 ? selected : span(p,q),lines:false,origin:p)
+        case "p","P": put(before:key == "P",count:n,position:p)
+        case "J": joinRows(count:max(2,n))
+        case "u": undoManager?.undo()
+        case "/": showFind()
+        case "n": findAction(2)
+        case "N": findAction(3)
+        case ":": commandPrompt()
+        default: break
+        }
+    }
+}
+
+extension Editor {
+    private func seek(_ prefix:String,_ key:String,at p:Int,count:Int,op:String,repeating:Bool) {
+        guard key.count == 1 else { return }
+        let forward = prefix == "f" || prefix == "t"
+        let till = prefix == "t" || prefix == "T"
+        let line = row(at:p)
+        var q = p, remaining = count
+        while remaining > 0 {
+            guard forward ? q < line.content : q > line.start else { return }
+            q = forward ? next(q) : previous(q)
+            guard q < line.content else { return }
+            if backing.substring(with:span(q,next(q))) == key {
+                if till && repeating && (forward ? previous(q) : next(q)) == p { continue }
+                remaining -= 1
+            }
+        }
+        if till { q = forward ? previous(q) : next(q) }
+        if vim.anchor != nil { visual(q) }
+        else if op.isEmpty { cursor(q) }
+        else { operate(op,forward ? span(p,next(q)) : span(q,p),lines:false,origin:p) }
+    }
+    private func textObject(at p:Int,key:String,around:Bool,count:Int) -> NSRange? {
+        if key == "w" || key == "W" {
+            let line = row(at:p), wide = key == "W"
+            guard p < line.content else { return nil }
+            var a = p, b = p
+            let k = kind(p,wide:wide)
+            while a > line.start && kind(previous(a),wide:wide) == k { a = previous(a) }
+            for i in 0..<count {
+                if i > 0 || (around && k == 0) {
+                    while b < line.content && kind(b,wide:wide) == 0 { b = next(b) }
+                }
+                guard b < line.content else { return nil }
+                let group = kind(b,wide:wide)
+                while b < line.content && kind(b,wide:wide) == group { b = next(b) }
+            }
+            if around && k != 0 {
+                let old = b
+                while b < line.content && kind(b,wide:wide) == 0 { b = next(b) }
+                if b == old {
+                    while a > line.start && kind(previous(a),wide:wide) == 0 { a = previous(a) }
+                }
+            }
+            return span(a,b)
+        }
+        let opens:[String:UInt16] = ["(":40,")":40,"b":40,"[":91,"]":91,"{":123,"}":123,"B":123,"\"":34,"'":39,"\u{60}":96]
+        guard let open = opens[key], let r = pairs(at:p).enclosing(p,opening:open,depth:count) else { return nil }
+        return around ? r : NSRange(location:r.location+1,length:r.length-2)
+    }
+}

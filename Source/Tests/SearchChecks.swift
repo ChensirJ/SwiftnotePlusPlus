@@ -1,0 +1,149 @@
+import Cocoa
+
+func testSearch() throws {
+    for s in ["aaaaaaa","ababaABaba","a.A_ \r\n.dot","AaABababABAa","Hello\r\nhello","abc🙂ABC"] {
+        let count = s.utf16.count
+        for query in ["a","aa","aba","ABAB","ababa","Hello",".","_","\r\n","ABC"] {
+            for sensitive in [true,false] {
+                let spec = SearchSpec(query:query,sensitive:sensitive)
+                let input = SearchSource(s)
+                let fast = try SearchTask(spec)
+                try fast.scan(input)
+                let baseline = try spec.compile().matches(in:s,range:NSRange(location:0,length:count)).map(\.range)
+                verify(fast.result.hits.map(\.range) == baseline)
+            }
+        }
+    }
+    let restricted = try SearchTask(SearchSpec(query:"ab"))
+    try restricted.scan(SearchSource("ab AB ab",range:NSRange(location:2,length:4)))
+    verify(restricted.result.hits.map(\.range) == [NSRange(location:3,length:2)])
+    print("PASS literal search: 120 comparisons against ICU + range restriction")
+    let text = "one oneONE\r\nONE🙂\r\none.\n"
+    let words = SearchSpec(query:"one",words:true)
+    let task = try SearchTask(words)
+    try task.scan(SearchSource(text))
+    verify(task.result.hits.map(\.line) == [1,2,3])
+    verify(task.result.hits.map(\.column) == [1,1,1])
+    let ext = try SearchTask(SearchSpec(query:#"\r\n"#,mode:.extended))
+    try ext.scan(SearchSource(text),replacement:#"\n"#)
+    verify(ext.result.change == "one oneONE\nONE🙂\none.\n")
+    let dollar = try SearchTask(SearchSpec(query:".",sensitive:true))
+    try dollar.scan(SearchSource("a.b"),replacement:"$0")
+    verify(dollar.result.change == "a$0b")
+    let invalid = SearchSpec(query:"(",mode:.regex)
+    verify((try? invalid.compile()) == nil)
+    let zero = try SearchTask(SearchSpec(query:"(?=a)",mode:.regex))
+    try zero.scan(SearchSource("aba"),replacement:"!")
+    verify(zero.result.change == "!ab!a")
+    let cancelled = try SearchTask(words)
+    cancelled.job.cancel()
+    do { try cancelled.scan(SearchSource(text)); verify(false) }
+    catch is CancellationError {}
+    let many = try SearchTask(SearchSpec(query:"x"))
+    try many.scan(SearchSource(String(repeating:"x",count:5100)))
+    verify(many.result.total == 5100 && many.result.hits.count == 5000)
+    print("PASS search literal, words, CRLF escapes, invalid regex, zero width, cancel, row cap")
+
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let sub = dir.appendingPathComponent("sub")
+    let fs = FileManager.default
+    try fs.createDirectory(at:sub,withIntermediateDirectories:true)
+    defer { try? fs.removeItem(at:dir) }
+    let path = dir.appendingPathComponent("a.txt")
+    try Data("one\r\nONE".utf8).write(to:path)
+    try Encoding.le.encode("🙂one").write(to:sub.appendingPathComponent("b.md"))
+    try Data("one".utf8).write(to:sub.appendingPathComponent("c.swift"))
+    try Data([0,1,2]).write(to:dir.appendingPathComponent("bin.txt"))
+    try fs.createSymbolicLink(at:dir.appendingPathComponent("link.txt"),withDestinationURL:path)
+    let disk = try SearchTask(words)
+    try disk.folder(dir,filters:"*.txt;*.md")
+    verify(disk.result.total == 3 && disk.result.files == 2)
+    verify(disk.result.hits.first(where:{$0.title == "sub/b.md"})?.column == 3)
+    let bytes = try Data(contentsOf:path)
+    verify(bytes == Data("one\r\nONE".utf8))
+    print("PASS folder search recursion, filters, UTF-16LE, emoji offsets, symlink/binary skipped, unchanged disk")
+
+    let doc = try docs.makeUntitledDocument(ofType:"public.text") as! Note
+    doc.makeWindowControllers()
+    defer { doc.close() }
+    let t = doc.editor!
+    let original = "id:1\r\nid:2\r\nid:3"
+    t.string = original
+    t.undoManager?.removeAllActions()
+    let src = doc.searchSource(NSRange(location:6,length:10))
+    let pattern = SearchSpec(query:#"id:(\d+)"#,mode:.regex)
+    let repl = try SearchTask(pattern)
+    try repl.scan(src,replacement:"#$1")
+    verify(repl.result.change == "#2\r\n#3")
+    verify(doc.applySearch(repl.result,to:src))
+    verify(t.string == "id:1\r\n#2\r\n#3")
+    verify(!doc.applySearch(repl.result,to:src))
+    RunLoop.main.run(until:Date().addingTimeInterval(0.06))
+    t.undoManager?.undo()
+    verify(t.string == original)
+    let marks = try SearchTask(pattern)
+    try marks.scan(doc.searchSource())
+    doc.markHits(marks.result.hits)
+    verify(doc.bookmarks == [0,6,12])
+    t.cursor(0)
+    doc.toggleBookmark(nil)
+    verify(doc.bookmarkedText() == "id:2\r\nid:3")
+    t.replace(NSRange(location:0,length:0),with:"首行\r\n")
+    verify(doc.bookmarks == [10,16])
+    let item = NSMenuItem()
+    t.cursor(0)
+    doc.visitBookmark(item)
+    verify(t.selectedRange().location == 10)
+    item.tag = 1
+    doc.visitBookmark(item)
+    verify(t.selectedRange().location == 16)
+    doc.clearBookmarks(nil)
+    verify(doc.bookmarks.isEmpty)
+    print("PASS selection capture substitution, stale revision rejection, single undo, bookmark movement + wrap")
+
+    let large = SearchSource(String(repeating:"let value = 123 // sample\n",count:400000))
+    let benchmark = try SearchTask(SearchSpec(query:"value",sensitive:true))
+    let start = DispatchTime.now().uptimeNanoseconds
+    try benchmark.scan(large)
+    verify(benchmark.result.total == 400000)
+    print("Search 10.4 MB / 400k matches (first 5000 previews) ms",Double(DispatchTime.now().uptimeNanoseconds-start)/1e6)
+}
+
+func testSearchDisplay() throws {
+    let doc = try docs.makeUntitledDocument(ofType:"public.text") as! Note
+    docs.addDocument(doc)
+    doc.makeWindowControllers()
+    defer { doc.close() }
+    let t = doc.editor!
+    t.string = "a = 1\nb = 2\nc = 3\n"
+    let task = try SearchTask(SearchSpec(query:"="))
+    let source = doc.searchSource()
+    try task.scan(source)
+    let panel = FindPanel.shared
+    panel.finish(task.result,.list,source)
+    verify(t.matches.count == 3)
+    let root = t.window!.contentView!
+    let bounds = root.bounds
+    if let rep = root.bitmapImageRepForCachingDisplay(in:bounds) {
+        root.cacheDisplay(in:bounds,to:rep)
+        var count = 0
+        for y in 0..<min(224,rep.pixelsHigh) {
+            for x in 0..<min(360,rep.pixelsWide) {
+                guard let color = rep.colorAt(x:x,y:y)?.usingColorSpace(.sRGB) else { continue }
+                if color.redComponent-color.blueComponent > 0.08 && color.greenComponent > color.blueComponent { count += 1 }
+            }
+        }
+        verify(count > 10)
+        print("PASS visible highlight pixels",count)
+    } else { verify(false) }
+    t.cursor(0)
+    let item = NSMenuItem()
+    doc.nextMatch(item)
+    verify(t.selectedRange() == NSRange(location:2,length:1))
+    item.tag = 1
+    doc.nextMatch(item)
+    verify(t.selectedRange() == NSRange(location:14,length:1))
+    t.replace(NSRange(location:0,length:1),with:"z")
+    verify(t.matches.isEmpty)
+    print("PASS result navigation, wrap and highlight invalidation")
+}

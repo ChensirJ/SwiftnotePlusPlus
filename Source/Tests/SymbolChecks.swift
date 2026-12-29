@@ -1,0 +1,56 @@
+import Cocoa
+func testSymbols() throws {
+    let cases:[(Language,String,String)] = [
+        (.vim,"function! s:LocalName(x)","s:LocalName"),(.vim,"export def Parse()","Parse"),
+        (.lisp,"(defun my-test/text (x)","my-test/text"),(.swift,"  public final class 示例 {","示例"),
+        (.swift,"mutating func append()","append"),(.python,"async def hello():","hello"),
+        (.js,"export async function readIt()","readIt"),(.shell,"listen() {","listen"),
+        (.sql,"CREATE TABLE IF NOT EXISTS demo (","demo"),(.c,"static int run(int x) {","run")]
+    for (lang,text,name) in cases {
+        let s = ("//🙂\r\n"+text) as NSString
+        let result = SymbolIndex.scan(s,language:lang)
+        if result.first?.name != name { print("symbol error",text,result) }
+        verify(result.first?.name == name && result.first?.line == 2 && result.first?.range == s.range(of:name))
+    }
+    let source = String(repeating:"x",count:1800)+"🙂中文\r\n"+(1...105).map{"func demo\($0)() {}"}.joined(separator:"\n")
+    let server = MCPServer(snapshot:source,language:.swift)
+    _ = server.handle(#"{"jsonrpc":"2.0","id":1,"method":"initialize"}"#)
+    func call(_ name:String,_ args:Object,invalid:Bool = false) throws -> Object {
+        let msg:Object = ["jsonrpc":"2.0","id":3,"method":"tools/call","params":["name":name,"arguments":args] as Object]
+        let data = try JSONSerialization.data(withJSONObject:msg)
+        let response = server.handle(String(decoding:data,as:UTF8.self))!
+        if invalid {
+            verify((response["error"] as? Object)?["code"] as? Int == -32602)
+            return [:]
+        }
+        let result = response["result"] as! Object
+        let raw = (result["content"] as! [[String:String]])[0]["text"]!
+        return try JSONSerialization.jsonObject(with:Data(raw.utf8)) as! Object
+    }
+    let page = try call("document_symbols",[:])
+    verify((page["symbols"] as! [Object]).count == 100 && page["nextStart"] as? Int == 102)
+    let rest = try call("document_symbols",["start":102,"query":"DEMO"])
+    verify((rest["symbols"] as! [Object]).count == 5 && rest["nextStart"] == nil)
+    let part = try call("read_range",["offset":1799,"length":2])
+    verify(part["nextOffset"] as? Int == 1800 && part["text"] as? String == "x")
+    let tail = try call("read_range",["offset":1800,"length":6,"revision":"0"])
+    verify(tail["text"] as? String == "🙂中文\r\n")
+    for a:Object in [["offset":1801],["length":0],["length":65537],["offset":true],["path":"other"]] {
+        _ = try call("read_range",a,invalid:true)
+    }
+    let doc = Note()
+    doc.makeWindowControllers()
+    defer { doc.close() }
+    doc.editor.string = source
+    let sheet = SymbolSheet(doc)
+    sheet.entries = SymbolIndex.scan(source as NSString,language:.swift)
+    sheet.search.stringValue = "DEMO103"
+    sheet.filter()
+    verify(sheet.hits.count == 1)
+    sheet.jump()
+    verify(doc.editor.selectedRange() == (source as NSString).range(of:"demo103"))
+    doc.editor.string = "changed"
+    sheet.jump()
+    verify(sheet.info.stringValue.contains("已更改"))
+    print("PASS SYMBOLS 8 languages, UI filter + jump + stale rejection; MCP pagination 100+5, long line, emoji boundary, invalid args")
+}
