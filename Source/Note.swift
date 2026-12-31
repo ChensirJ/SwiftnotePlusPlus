@@ -1,7 +1,9 @@
 import Cocoa
 
 @objc(Note) final class Note: NSDocument, NSTextViewDelegate {
+    var reader:MarkdownReader?
     var symbolSheet:SymbolSheet?
+    var switcher:DocumentSwitcher?
     let folds = Folds()
     var explorer: Explorer?
     let documentID = UUID()
@@ -12,9 +14,10 @@ import Cocoa
     private var initial = ""
     private let lines = LineMap()
     private(set) var editor: Editor!
+    var counting = false
     var sharing: SharedEditor?
     @objc func stopSharing(_ sender: Any?) { sharing?.stop() }
-    override func close() { sharing?.stop(); super.close() }
+    override func close() { reader?.cancel(); reader = nil; folds.cancelScan(); sharing?.stop(); super.close() }
     let gutter = Gutter(frame:NSRect(x:0,y:30,width:68,height:650))
     private let status = NSTextField(labelWithString:"")
     private var task: DispatchWorkItem?
@@ -65,6 +68,7 @@ import Cocoa
         ending = Ending.detect(text)
         if let editor {
             bookmarks.removeAll()
+            editor.vim.marks.removeAll()
             editor.ending = ending
             pages?.catchup = true
             editor.string = text
@@ -113,6 +117,7 @@ import Cocoa
     }
     override func makeWindowControllers() {
         let window = NSWindow(contentRect:NSRect(x:0,y:0,width:990,height:680),styleMask:[.titled,.resizable,.closable,.miniaturizable],backing:.buffered,defer:false)
+        if liveMode { window.isRestorable = false }
         window.center()
         window.tabbingIdentifier = "notes"
         window.tabbingMode = .preferred
@@ -165,6 +170,8 @@ import Cocoa
         window.makeFirstResponder(t)
         t.delegate = self
         t.textStorage?.delegate = self
+        if !liveMode { EditorDefaults.load().apply(to:self) }
+        if !liveMode && reader == nil && active == .markdown && CommandLine.arguments.contains("--markdown-preview") { toggleReader(nil) }
         configurePages()
         t.refresh = { [weak self] in self?.update() }
         scroll.contentView.postsBoundsChangedNotifications = true
@@ -180,6 +187,7 @@ import Cocoa
         revealSelection()
         if let last = editor.multi.last, last != editor.selectedRange() { editor.endMulti() }
         sharing?.changed(text:false)
+        refreshOccurrences()
         update()
     }
     func statusMessage(_ message:String) { status.stringValue = message }
@@ -190,6 +198,7 @@ import Cocoa
         status.stringValue = editor.tape.status + (sharing == nil ? "" : "MCP ●  ") + "◆  \(editor.state)   │   \(localizedTitle(active.rawValue))   │   \(encoding.rawValue) · \(ending.rawValue)   │   Ln \(pos.0)   Col \(pos.1)   Sel \(r.length)   │   \(editor.textStorage!.length) UTF-16   │   \(editor.textContainer?.widthTracksTextView == true ? ui("自动换行","Wrap") : ui("不换行","No Wrap"))"
     }
     @objc func scrolled() {
+        reader?.follow()
         if editor.suggestions != nil { editor.clearSuggestions() }
         schedule()
     }
@@ -200,15 +209,40 @@ import Cocoa
         task = job
         DispatchQueue.main.asyncAfter(deadline:.now()+0.045,execute:job)
     }
+    // Temporary colors belong to one layout manager. Keep only the last
+    // covered interval, never a copy of the document or a list of tokens.
+    private struct PaintedRegion {
+        let manager:ObjectIdentifier
+        let revision:UInt64
+        let language:Language
+        let range:NSRange
+    }
+    private var painted:PaintedRegion?
+
     func paint() {
+        refreshOccurrences()
         guard let lm = editor.layoutManager, let tc = editor.textContainer, let s = editor.textStorage, s.length > 0 else { return }
-        let glyphs = lm.glyphRange(forBoundingRect:editor.visibleRect, in:tc)
+        let origin = editor.textContainerOrigin
+        let rect = editor.visibleRect.offsetBy(dx:-origin.x,dy:-origin.y)
+        let glyphs = lm.glyphRange(forBoundingRect:rect,in:tc)
         let visible = lm.characterRange(forGlyphRange:glyphs,actualGlyphRange:nil)
+        guard visible.location != NSNotFound, visible.location < s.length else { return }
+        let language = active
+        let manager = ObjectIdentifier(lm)
         let start = max(0,visible.location-512)
-        let r = NSRange(location:start,length:min(65536,min(s.length,NSMaxRange(visible)+512)-start))
+        let end = min(s.length,NSMaxRange(visible)+512,start+65536)
+        let r = NSRange(location:start,length:end-start)
+        if let old = painted, old.manager == manager, old.revision == revision, old.language == language {
+            // Keep 256 units of lexical context when reusing a nearby viewport.
+            // An oversize viewport can still reuse the exact same bounded slice.
+            if old.range == r || (old.range.location <= max(0,visible.location-256) &&
+                NSMaxRange(old.range) >= min(s.length,NSMaxRange(visible)+256)) { return }
+        }
         lm.removeTemporaryAttribute(.foregroundColor,forCharacterRange:r)
+        painted = PaintedRegion(manager:manager,revision:revision,language:language,range:r)
+        guard language != .plain else { return }
         let part = s.mutableString.substring(with:r)
-        active.highlight(part) { match,color in
+        language.highlight(part) { match,color in
             let span = NSRange(location:start+match.location,length:match.length)
             lm.addTemporaryAttribute(.foregroundColor,value:color,forCharacterRange:span)
         }
@@ -218,17 +252,22 @@ import Cocoa
 extension Note: NSTextStorageDelegate {
     func textStorage(_ storage:NSTextStorage, didProcessEditing mask:NSTextStorageEditActions,
                      range:NSRange, changeInLength delta:Int) {
+        if mask.contains(.editedAttributes) || mask.contains(.editedCharacters) { painted = nil }
         if mask.contains(.editedCharacters) {
+            folds.cancelScan()
             if !folds.spans.isEmpty {
                 folds.spans = []
                 storage.edited(.editedAttributes,range:NSRange(location:0,length:storage.length),changeInLength:0)
             }
             editor.clearSuggestions()
             revision += 1
+            reader?.schedule()
             if pages?.catchup != true { contentVersion += 1 }
             if !editor.multi.isEmpty { editor.multi = [] }
             pages?.modified()
             if !editor.matches.isEmpty { editor.matches = [] }
+            if !editor.occurrences.isEmpty { editor.occurrences = [] }
+            editor.vim.moveMarks(storage.mutableString,edited:range,delta:delta)
             adjustBookmarks(storage.mutableString,range,delta)
             sharing?.changed(text:true)
             lines.edited(storage.mutableString, range:range, delta:delta)
@@ -243,6 +282,19 @@ extension Note {
         guard let editor else { return super.validateMenuItem(item) }
         let enabled:Bool
         switch item.action {
+        case #selector(copyFileLocation(_:)): return canCopyLocation(item)
+        case #selector(revealFile(_:)): return localFile != nil
+        case #selector(convertSelection(_:)): return canConvertSelection
+        case #selector(toggleMarkdownTasks(_:)): return (active == .markdown || reader != nil) && pages == nil && editor.isEditable && editor.backing.length <= 262144
+        case #selector(toggleReaderFollow(_:)):
+            item.state = reader?.followsSource == true ? .on : .off
+            return reader != nil
+        case #selector(toggleReader(_:)): enabled = reader != nil
+        case #selector(printMarkdown(_:)): return reader?.printable == true
+        case #selector(printText(_:)):
+            if item.tag == 1 { return editor.selectedRange().length > 0 && editor.multi.isEmpty }
+            item.title = pages == nil ? ui("打印…","Print…") : ui("打印当前区块…","Print Current Page Block…")
+            return editor.backing.length > 0
         case #selector(autoSuggest(_:)): enabled = editor.autoSuggest
         case #selector(toggleIndent(_:)): enabled = editor.indentation.enabled
         case #selector(chooseIndent(_:)): enabled = item.tag == (editor.indentation.tabs ? 0 : editor.indentation.width)
@@ -251,6 +303,8 @@ extension Note {
         case #selector(chooseEnding(_:)): if pages != nil { return false }; enabled = Ending.allCases[item.tag] == ending
         case #selector(chooseEncoding(_:)): if pages != nil { return false }; enabled = Encoding.allCases[item.tag] == encoding
         case #selector(toggleWrap(_:)): enabled = editor.textContainer?.widthTracksTextView == true
+        case #selector(toggleSmartHighlight(_:)): enabled = editor.smartHighlight
+        case #selector(toggleInvisibles(_:)): enabled = editor.showInvisibles
         case #selector(toggleNumbers(_:)): enabled = !gutter.isHidden
         case #selector(changePage(_:)), #selector(promptPage(_:)): return pages != nil
         case #selector(stopSharing(_:)): return sharing != nil

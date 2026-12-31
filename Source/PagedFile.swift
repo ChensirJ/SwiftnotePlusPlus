@@ -55,10 +55,10 @@ final class PagedFile {
             throw CocoaError(.fileReadCorruptFile)
         }
         try fd.seek(toOffset:0)
-        let head = try fd.read(upToCount:3) ?? Data()
-        let format = Encoding.allCases.dropFirst().first { head.starts(with:$0.prefix) } ?? .utf8
+        let head = try fd.read(upToCount:4) ?? Data()
+        let format = Encoding.detect(head)
         let prefix = format.prefix.count
-        if format.codec != .utf8 && length % 2 != 0 { throw CocoaError(.fileReadInapplicableStringEncoding) }
+        if (Int(length)-prefix) % format.width != 0 { throw CocoaError(.fileReadInapplicableStringEncoding) }
         source = fd
         size = Int(length)
         self.block = block
@@ -123,23 +123,30 @@ final class PagedFile {
         if let position = boundaries[i] { return position }
         guard i > 0, i < count else { throw CocoaError(.fileReadUnknown) }
         let base = encoding.prefix.count + i*block
-        if encoding.codec != .utf8 {
-            let data = try bytes(base-2,min(block/2,8192)+4)
-            func unit(_ i:Int) -> UInt16 {
-                let a = UInt16(data[i]), b = UInt16(data[i+1])
-                return encoding == .le ? (b << 8) | a : (a << 8) | b
-            }
-            var cut = 2
-            if unit(0) != 10 && !(unit(0) == 13 && unit(2) != 10) {
-                if (0xdc00...0xdfff).contains(unit(2)) { cut = 4 }
-                for p in stride(from:2,to:data.count-3,by:2) {
-                    if unit(p) == 10 || unit(p) == 13 {
-                        cut = p + (unit(p) == 13 && unit(p+2) == 10 ? 4 : 2)
-                        break
+        let step = encoding.width
+        if step > 1 {
+            // The block size is a multiple of four. Read one unit on each
+            // side of the probe so a CRLF never straddles adjacent pages.
+            let scan = min(block/2,8192) / step * step
+            let data = try bytes(base-step,scan+2*step)
+            let position = data.withUnsafeBytes { raw -> Int in
+                func unit(_ offset:Int) -> UInt32 {
+                    if step == 4 {
+                        let x = raw.loadUnaligned(fromByteOffset:offset,as:UInt32.self)
+                        return encoding == .le32 ? UInt32(littleEndian:x) : UInt32(bigEndian:x)
+                    }
+                    let x = raw.loadUnaligned(fromByteOffset:offset,as:UInt16.self)
+                    return UInt32(encoding == .le ? UInt16(littleEndian:x) : UInt16(bigEndian:x))
+                }
+                if unit(0) == 10 || (unit(0) == 13 && unit(step) != 10) { return base }
+                for p in stride(from:step,through:scan,by:step) {
+                    let c = unit(p)
+                    if c == 10 || c == 13 {
+                        return base + p + (c == 13 && unit(p+step) == 10 ? step : 0)
                     }
                 }
+                return base + (step == 2 && (0xdc00...0xdfff).contains(unit(step)) ? step : 0)
             }
-            let position = base+cut-2
             boundaries[i] = position
             return position
         }

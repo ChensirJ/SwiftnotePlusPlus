@@ -97,6 +97,7 @@ extension Editor {
             undo.setActionName(ui("回放宏","Replay Macro"))
             undo.endUndoGrouping()
             tape.playing = false
+            emacs.argument = EmacsArgument()
             refresh()
             if tape.error { (delegate as? Note)?.statusMessage(ui("宏已中断：状态变化或超出限制。已执行的编辑可用 ⌘Z 撤销。","Macro stopped due to a state change or limit. Undo edits with ⌘Z.")) }
         }
@@ -113,7 +114,7 @@ extension Editor {
                     guard MacroTape.commands.contains(s) else { tape.error = true; return }
                     doCommand(by:NSSelectorFromString(s))
                 case .vim(let key):
-                    guard !vim.insert, ![":","/","?","u","@","q","n","N"].contains(key) || vim.argument != nil else { tape.error = true; return }
+                    guard !vim.insert, vimMacroKey(key) else { tape.error = true; return }
                     normal(key)
                 case .escape:
                     leaveSelection(); vim.reset(); breakUndoCoalescing()
@@ -123,6 +124,12 @@ extension Editor {
                 }
             }
         }
+    }
+    // A bare u would undo unrelated edits, but gu and Visual u are case commands.
+    private func vimMacroKey(_ key:String) -> Bool {
+        if vim.argument != nil { return true }
+        if key == "u" { return vim.anchor != nil || vim.pending == "g" || vim.pending == "gu" }
+        return ![":","/","?","@","q","n","N"].contains(key)
     }
     func vimTape(_ key:String,count:Int) -> Bool {
         if tape.playing { return false }
@@ -140,7 +147,7 @@ extension Editor {
             else { NSSound.beep() }
             return true
         }
-        if vim.argument != nil || ![":","/","?","u","@","q","n","N"].contains(key) { capture(.vim(key)) }
+        if vimMacroKey(key) { capture(.vim(key)) }
         return false
     }
 }

@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.18</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.20.0</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -17,11 +17,29 @@ Use Command shortcuts in one tab, Vim motions in another, and Emacs editing comm
 ![Swiftnote++ showing a Swift file, folder sidebar and local completion](Swiftnote-en.png)
 
 *Native AppKit test window with sample Swift code.* English is the default. Choose **Swiftnote++ → Interface Language / 界面语言 → 简体中文**, then quit and reopen. System dialogs follow macOS.
+## Live Markdown preview
 
-## Install
+Open [Notebook.md](Notebook.md) and press **⌃⌘V** or choose **View → Markdown Preview**. Edit the source on the left and read the formatted result on the right. Press the same shortcut to return to one pane.
+
+![Native Markdown split preview](Markdown.png)
+
+**Reading and copying code:** fenced blocks show a language label and a Copy button. Copy takes only the code, without the fence or label. Known languages such as Swift, Python and JavaScript get syntax colors. With auto-indent enabled, Return at the end of a Markdown item continues its bullet, number or task. Return on an empty item ends the list.
+
+[Dark appearance](Markdown.png.dark.png)
+
+**Task lists:** click a checkbox in the preview or press ⌘Return in the source to toggle a task. Select several lines to check all tasks, or clear them if all are checked. Nested tasks and numbered lists work too. Use `- [ ] `, `* [ ] ` or `+ [ ] ` markers. Fenced code stays unchanged. One ⌘Z undoes the batch; save with ⌘S.
+
+**Navigate long notes:** the preview follows the top source line, accounting for headings, code fences and table rows. Option-click the preview to return to the start of the corresponding source line. For independent reading, uncheck **View → Preview Follows Source**. Navigation pauses during refresh.
+
+**Print the formatted preview:** open the preview with ⌃⌘V, then choose **File → Print Markdown Preview…** (⌥⇧⌘P). Select **PDF → Save as PDF** in the print dialog. Printing the preview is disabled while it refreshes. ⌘P still prints the Markdown source. [Formatted PDF sample](MarkdownSample.pdf).
+
+The native reader displays hash headings, simple lists, task boxes, quotes, emphasis, inline code and fenced code. Links are styled but inactive. It does not fetch images or run HTML. Pipe tables support 2–16 columns, left/center/right alignment, escaped pipes and inline styles. Use the same column count in each row. The reader limits table layout to 2,048 cells; excess rows remain text. Math is not rendered. Preview is limited to non-paged documents of up to 262,144 UTF-16 units. Go to Symbol and MCP `document_symbols` both index hash headings outside code fences. In Vim use `:set ft=md`.
+
+
+## Install a published version
 
 1. Download the **macOS arm64 ZIP** and **SHA256SUMS.txt** from the [same release](https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest).
-2. In the download directory, run `shasum -a 256 -c SHA256SUMS.txt`. The archive should report `OK`.
+2. In the download directory, run `grep 'macOS-arm64.zip$' SHA256SUMS.txt | shasum -a 256 -c -`. The archive should report `OK`.
 3. Save your work and quit the previous version. Unzip and move **Swiftnote++.app** to Applications.
 
 > The current build is ad hoc signed, not notarized by Apple. macOS may prevent a downloaded build from opening. You can also [build locally](#build). Test large or important edits on a copy first.
@@ -42,6 +60,9 @@ Completion ranks nearby names and language keywords. It reads at most 65,536 UTF
 | Action | Keys |
 |---|---|
 | New · Open · Save · Save As · Close | ⌘N · ⌘O · ⌘S · ⇧⌘S · ⌘W |
+| Print · Print Selection | ⌘P · ⌥⌘P |
+| Switch open documents · Show invisibles | ⌃⌘P · ⌥⌘. |
+| Uppercase · Lowercase | ⇧⌘U · ⇧⌘L |
 | Find · Replace · Go to line | ⌘F · ⌘R · ⌘L |
 | Advanced search · Search folder | ⌥⌘F · ⇧⌘F |
 | Toggle sidebar · Wrap · Line numbers | ⌃⌘S · ⌥⌘W · ⌥⌘L |
@@ -54,18 +75,40 @@ Completion ranks nearby names and language keywords. It reads at most 65,536 UTF
 | Record or stop · Replay macro | ⌃⌘R · ⇧⌘R |
 | Save session · Load session | ⌥⌘S · ⌃⌘O |
 
+### Jump to an exact location
+
+Press **⌘L**, use Vim **:** or press **M-g g** in Emacs mode. Enter `42` for line 42, `42:7` for line 42 column 7, or `+5` / `-3` for relative jumps. Lines and columns start at 1. Use `#120:8` to select 8 UTF-16 units at zero-based offset 120, or `#120` for just the caret. These match MCP search offsets for the same text revision. Columns count UTF-16 units, not display cells. Invalid positions and boundaries inside composed characters or CRLF are rejected. In paged mode use positions relative to the active block.
+
+### Working with documents
+
+Press **⌃⌘P** and type filename or directory fragments. Use ↑/↓ and Return to switch without losing your caret. File → Open Recent also lists closed files from macOS history.
+
+![Document switcher / 文档切换](Switcher.png)
+
+**Print or save a PDF:** use ⌘P, or ⌥⌘P for one selection. In the system dialog choose PDF → Save as PDF. The printable copy uses black monospaced text with wrapped lines, without editor overlays. Paged documents print the current block only. Limit: 2,097,152 UTF-16 units per job. [Three-page sample](PrintSample.pdf).
+
+Select a whole identifier for visible matches, or toggle whitespace markers with ⌥⌘. Both settings are stored in sessions.
+
+![Identifier matches / 同名高亮](Smart.png)
+
+![Spaces and tabs / 空格与制表符](Invisibles.png)
+
 ### Three keymaps, one editor
 
 - **macOS · ⌥⌘1** — Option-click to add carets. Esc returns to a single caret. IME composition also returns to one caret.
 - **Vim · ⌥⌘2** — Try `ciw`, `di(`, `2d2w`, `%`, `gg`, `G`, `v`, `V`, `za`, `qa` and `@a`. In Insert mode, Ctrl-N/P cycles completions. The colon prompt supports `w`, `q`, `wq`, line numbers and `sort`.
 - **Emacs · ⌥⌘3** — Control is C, Option is M. Use `C-a/e`, `M-f/b`, `C-k`, `C-y`, `M-y`, `C-M-f/b`, `C-x C-s` and `C-x (` / `C-x )` / `C-x e`.
 
-The editor highlights Swift, Python, JavaScript/TypeScript, C/C++, JSON, shell, SQL, Vimscript and Emacs Lisp. The keymaps implement selected editing commands, not full Vim or Emacs runtimes. Configuration scripts are not executed.
+[Vim :set options and Emacs transpose commands](Keymaps.md) · [Viewport timing](paint.txt)
+
+The editor highlights Swift, Python, JavaScript/TypeScript, C/C++, JSON, shell, SQL, Java, Kotlin, Rust, Go, Lua, Ruby, Vimscript and Emacs Lisp. The keymaps implement selected editing commands, not full Vim or Emacs runtimes. Configuration scripts are not executed.
 
 ## Editing and search
 
 - **Search:** literal text, escaped newlines and tabs, or ICU regular expressions with captures such as `$1`. Folder searches accept globs like `*.swift;*.md`. The first 5,000 matches are listed. Bulk replacement is confined to one document or selection and requires confirmation.
 - **Formatting:** sort naturally, reverse lines, remove duplicates, trim spaces and switch indentation between tabs and 2, 4 or 8 spaces. UTF-8 with or without BOM, BOM-marked UTF-16 LE/BE, LF, CRLF and CR are supported.
+- **Indentation and encoding:** convert leading tabs and spaces at 2, 4 or 8 columns. BOM-marked UTF-32 LE/BE is also supported.
+- **Bookmark filters:** mark lines with ⌘B or from search results. In Search, keep only bookmarked lines or remove them. ⌘Z restores text and bookmarks. Filtering is disabled in paged mode. Inversion supports up to 100,000 lines.
 - **Sessions:** save paths, selections, bookmarks, keymaps and view settings to `.snworkspace`. Unsaved or shared documents are excluded. Session restore is optional, not a backup.
 - **Macros:** preview and load [the example](Source/Examples/Comment.snmacro) in macOS mode. Replay inserts `// ` at the caret. Macro files contain typed text in plain text. Review before replaying.
 
@@ -86,7 +129,11 @@ For a read-only snapshot, point your MCP client at the executable inside the app
 ```
 
 - **`--mcp`** reads one file at startup. Restart the server to refresh the snapshot. Use `read_lines` for numbered previews, `read_range` for exact text and `document_symbols` for declarations.
-- **`--mcp-editor`** opens a separate editor process. A trusted client can read unsaved edits. Select text, call `get_selection`, then provide the returned token, exact original text as `expected`, and replacement `text` to `replace_selection`. Changing the selection or document invalidates the token. Undo with ⌘Z; save manually with ⌘S.
+- **`document_info`** returns the current revision, mode, UTF-16 length, line count and final-newline flag, without text or paths. An empty file counts as one line. A final newline adds an empty line.
+- **`resolve_position`** converts a 1-based line and UTF-16 column (default 1) into a zero-based offset. For example, pass `{"line":2,"column":5}`, then send the returned `offset` and `revision` to `read_context`. Columns inside a surrogate pair or past the insertion point at line end are rejected. A tab counts as one unit, not its display width.
+- **`read_context`** takes the zero-based UTF-16 `offset` of a search match or symbol. Pass its `revision` to reject stale results. For example, `{"offset":9,"before":0,"after":1,"revision":"0"}` reads the hit line and the following line in a snapshot. Each side defaults to 3 lines (0–50). The result preserves line endings and includes the anchor line/column and returned span. For long lines, check `clippedBefore` and `clippedAfter`: the window is capped at 65,536 UTF-16 units.
+- **`search_text`** finds exact, case-sensitive literal text including line breaks. Continue with the same query and revision using nextOffset as offset. Use read_range for context.
+- **`--mcp-editor`** opens a separate editor process without restoring prior macOS windows. A trusted client can read unsaved edits. Select text, call `get_selection`, then provide the returned token, exact original text as `expected`, and replacement `text` to `replace_selection`. Changing the selection or document invalidates the token. Undo with ⌘Z; save manually with ⌘S.
 - Both modes use stdio and accept one regular text file up to 32 MiB. No tool accepts another path or saves to disk. Stop sharing from the File menu.
 
 ## Large files and performance
@@ -108,7 +155,116 @@ open './Swiftnote++.app'
 
 The scripts invoke Swift directly and use system frameworks. The [test summary](verification.txt) covers editor behavior, search, paging, macros and both MCP modes. For the optional large-file test, reserve at least 4 GiB of temporary disk space and run `SWIFTNOTE_GB_TEST=1 bash Source/check.sh`.
 
+To stress-test MCP shutdown, run `SN_EOF_ROUNDS=4 bash Source/check.sh`. Each round launches the actual editor three times: with an empty pipe, after initialization, and after a complete request sequence. The test checks JSON responses, process exit and the fixture’s bytes. A 15-second timeout fails the run and reports the PID and temporary folder without closing a possibly edited window.
+
 **Source map** · [App menus](Source/main.swift) · [Editor](Source/Editor.swift) · [Paging](Source/PagedFile.swift) · [MCP](Source/MCP.swift) · [Tests](Source/Tests) · [Icon artwork](Source/Artwork/Icon.swift)
+### Live MCP disconnect
+
+After the final response, the editor revokes sharing. Only an untouched, single window owned by that connection is eligible for automatic close. If the editor stays open, it reports a reason code to stderr (no path or text) and detaches standard streams. Clients should treat EOF as the transport closing, not wait for a retained window to exit. See [the latest EOF checks](verification.txt).
+
+### Column selection
+
+In macOS mode (⌥⌘1), place the caret at one corner and **⌥⇧-click** the opposite corner. Or select across lines and use **⌃⌥⌘C**. A single clipboard line repeats; multiple lines paste top to bottom when row counts match. Short lines clamp to their end, without padding. Columns count graphemes, not pixels; tabs advance to a configured stop. The selection is limited to 4,096 logical lines and a bounded scan. Esc exits multi-cursor mode.
+
+![Column selection in the native editor](Column.png)
+
+### Insert Number Series
+
+Create a column selection or multiple carets in macOS mode and press **⌥⌘N**. Start and step are signed decimal integers. Choose base 2, 8, 10 or 16, repeat each value 1–4096 times and set minimum digits (0–64). The preview follows document order even for reversed selections. Overflow disables insertion. Undo the whole edit with ⌘Z.
+
+<img src="Series.png" width="410" alt="Insert Number Series panel">
+
+### Vim text registers
+
+In Vim normal mode, type `"ayiw` to copy a word to register a, `"Ayiw` to append and `"ap` to paste. Use `"_dd` to delete a line without changing registers. `"0P` puts the last unnamed yank before the cursor, `"-` holds the latest small deletion and `"1`–`"9` hold recent line deletions. Registers are local to an editor, not shared with the clipboard or macro slots. The extra bank holds up to 8,388,608 UTF-16 units and evicts older writes first. Oversized explicit writes are rejected before editing.
+
+### Folding by depth
+
+Use View → Fold All (⌃⌥⌘[) or Fold at Level (1–7) to collapse indentation blocks. Unfold All with ⌃⌘]. Vim mode also accepts `zM` and `zR`. Indentation depth follows actual nesting and configured tab stops, not syntax parsing. The operation applies to the active block for paged files. Scans above 65,535 UTF-16 units run in the background. Editing or unfolding cancels a pending scan. Limit: 8,192 folded regions.
+
+### HTML, XML and SVG
+
+Use ⌃⌘M to jump between explicit opening and closing tags, or ⌃⇧⌘M to select the entire element. In Vim mode, use % to jump and d% to delete the pair and its contents. ⌘/ toggles a markup comment. MCP document_symbols lists the first matching opening tag on each line.
+
+Tag matching skips comments, CDATA and quoted attribute values. It requires explicit pairs, not browser-style implied end tags, and is limited to 2,097,152 UTF-16 units.
+
+Type `>` at the end of a line after `<section` to get `<section></section>` with the caret inside. Undo removes the entire insertion. This shortcut skips HTML void tags, self-closing tags, and macro recording. It only scans the first 128 Ki UTF-16 units and checks up to 1,024 following units for an existing closer after whitespace. Pasted text and MCP edits remain literal.
+
+Vim tag objects work in automatically detected HTML, XML and SVG documents. Place the cursor on **Hello** in `<p>Hello</p>`: `vit` selects **Hello**, `vat` selects the whole element, and `cit` replaces the contents while keeping the tags. Use `dit` or `dat` to delete. A count climbs through enclosing pairs: `2dit` deletes the parent’s contents.
+
+### Editing paragraphs
+
+Blank lines, including lines containing only spaces or tabs, separate paragraphs. Soft wrapping does not split one. In Vim, try `vip` to select a paragraph, `dap` to remove it and its separator, or `2dip` to remove two paragraphs. In Emacs, use Meta–{ and Meta–} to navigate, or repeat Option–H to extend the selection. See [keymaps](Keymaps.md).
+
+### Preview performance
+
+The renderer builds an index of quotes and fenced code blocks in the background. Scrolling looks up only the intersecting panels. Superseded renders check for cancellation between lines. In one [comparison](Source/Tests/PanelChecks.swift) on a 120,648 UTF-16-unit input, 363 viewport queries took 14.77 ms with the prior scan and 0.0094 ms with the index, plus 0.35 ms to build it. All returned ranges matched. This measures panel lookup only, not layout or total frame time.
+
+### Vim substitution
+
+Use `:%s/old/new/gi` to replace all occurrences ignoring case. Try `:%s/old//gn` to count first. See [ranges, captures and limits](Keymaps.md).
+
+**Vim marks:** set a local mark with `ma`, then use `'a` to return to the marked line. See [exact jumps, operators and removal](Keymaps.md).
+
+**Emacs numeric arguments:** ⌃U 3 ⌃N moves down three lines. ⌥3 ⌥F advances three words. [Supported commands and examples](Keymaps.md).
+
+### Sort by number
+
+Select rows and choose **Format → Sort by Number**. With no selection, sorting applies to the whole non-paged document. Choose integer, decimal point or decimal comma. The first signed ASCII number in each row is compared digit by digit, so even integers larger than 2⁵³ remain distinct. Equal values keep their input order. Rows without a number come first in ascending order and last in descending order. Exponents and thousands separators are not interpreted. Use ⌘Z to undo.
+
+Vim: `:sort n` for integers or `:sort f` for decimal points; use `:sort! n` or `:sort! f` for descending order.
+
+### Sort whole rows by a selected column
+
+Open [Scores.txt](Scores.txt) in macOS mode (⌥⌘1). Place the caret before the spaces following 101, then Option-Shift-click just after 12.3 on the last row. Choose **Format → Sort by Number → Decimal Point Ascending**. The IDs should now read 103, 101, 104, 105, 102. The header stays put and equal scores keep their original order. ⌘Z restores the original rows.
+
+The same rectangle works with lexical, natural, case-insensitive and length sorting. A shorter row contributes only the text inside the rectangle, possibly an empty key. Row endings stay in their original positions.
+
+### Editor settings
+
+Press **⌘,** or choose **Swiftnote++ → Settings…** to set the keymap (macOS, Vim or Emacs), font size, indentation, suggestions, word highlighting, wrapping, line numbers, whitespace and Markdown preview. Changes are saved locally and affect newly created or opened documents. Existing tabs are untouched. Restored session settings take precedence where available. MCP editor processes do not inherit these preferences. **Restore Defaults** resets just the editor preferences.
+
+![Editor Settings](Settings-en.png)
+
+## Command palette
+
+Press **⌘K** in the editor and type a command or menu name. Try `sort` to compare sorting options or `Markdown` to find preview commands. Use ↑/↓ to select, Return to run, or Esc to dismiss. Commands are checked again against the active document before they run.
+
+![Search for sorting commands](Palette.png)
+
+## Encode or decode a selection
+
+Select text and press **⌘K**, then search for **Base64** or **URL**. The same commands are in **Format**. The result stays selected, so you can decode it immediately or press **⌘Z** to undo.
+
+- Base64 uses standard padded UTF-8 input/output. Decoding tolerates spaces, tabs and line breaks, but rejects malformed or non-UTF-8 data.
+- URL encoding treats the selection as a single component, not a complete URL. For example, `a+b c` becomes `a%2Bb%20c`. A literal plus stays a plus when decoding.
+- Use one editable selection in a non-paged document. Input and output are each limited to 1,048,576 UTF-16 code units. Errors leave the text unchanged.
+
+## Named commands
+
+In Emacs mode, press **⌥X** (M-x). In Vim normal mode, type **:Commands** and press Return. **⌘K** works in all three modes. Type a name such as `upcase-region` with text selected, then press Return to run it. Esc dismisses the panel.
+
+These are searchable aliases for Swiftnote++ menu actions, not a Lisp interpreter. They work in either interface language and follow the editor’s selection and undo rules. See [the command list](Keymaps.md#named-commands).
+
+**Vim range sorting:** `:2,8sort n` sorts lines 2–8 numerically; `:%sort iu` sorts the document ignoring case and removes duplicates. [Examples](Keymaps.md).
+
+## Document statistics
+
+Press **⌘I** or choose **View → Document Statistics**. Compare the document with one selected range and use **Copy Counts** for a tab-separated report. In a paged file the first column covers the current page only. A dash means there is no single selection.
+
+Characters are extended grapheme clusters, so a joined emoji counts once. Words are consecutive letters, numbers and underscores, not language-specific segmentation. An empty document has one line; CRLF counts as one break. UTF-8 bytes describe the text without a BOM, not the saved file size. If the text or selection changes during counting, reopen the panel.
+
+![Document statistics](Statistics.png)
+
+### Statistics benchmark
+
+Run `bash Source/benchmark-counts.sh` to compare the current counter with dev.46 using optimized Swift. The fixture is 10,800,000 bytes of repeated ASCII source with CRLF. The test checks six counts, including grapheme clusters. The reported median covers counting only, not loading, drawing or Unicode-heavy documents. Non-ASCII text uses the Unicode implementation.
+
+### File paths and source locations
+
+For a saved file, press **⌥⌘C** to copy its full path or **⌥⌘R** to reveal it in Finder. The File menu also offers **Copy File Name**, **Copy Folder Path** and **Copy Path with Line and Column**.
+
+Paste a copied location into **⌘L** in the same document to jump back. The suffix is `:line:column` (1-based, UTF-16, start of selection). The command does not open a different file. Locations are unavailable with multiple cursors or in paged mode. Plain paths still work. Paths may include your local account name; check them before sharing.
 
 ## License
 

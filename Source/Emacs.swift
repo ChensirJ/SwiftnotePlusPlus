@@ -1,15 +1,19 @@
 import Cocoa
 
 final class EmacsState {
+    var argument = EmacsArgument()
     var mark:Int?
     var point = 0
     var chord = false
+    var gotoPrefix = false
     var ring:[String] = []
     var ringIndex = 0
     var lastYank:NSRange?
     var chainKill = false
-    var label:String { chord ? "Emacs · C-x" : mark == nil ? "Emacs" : "Emacs · MARK" }
+    var label:String { argument.active ? "Emacs · "+String(argument.value) : gotoPrefix ? "Emacs · M-g" : chord ? "Emacs · C-x" : mark == nil ? "Emacs" : "Emacs · MARK" }
     func cancel() {
+        argument = EmacsArgument()
+        gotoPrefix = false
         mark = nil
         chord = false
         chainKill = false
@@ -65,8 +69,34 @@ extension Editor {
         let r = selectedRange()
         let p = e.mark == nil ? r.location : min(e.point,backing.length)
         let line = row(at:p)
+        if !e.chord && !e.gotoPrefix && e.argument.consume(key,ctrl:ctrl,meta:meta) {
+            capture(.emacs(key,ctrl ? .control : .option,code))
+            return true
+        }
+        let prefixed = e.argument.active
+        let amount = e.argument.value
+        e.argument = EmacsArgument()
+        if prefixed && code != 53 && !(ctrl && key == "g") {
+            guard (ctrl && !meta && ["b","f","n","p","d","h","o","k"].contains(key)) ||
+                  (meta && !ctrl && ["f","b","d","{","}"].contains(key)) else {
+                if tape.playing { tape.error = true } else { NSSound.beep() }
+                return true
+            }
+        }
+        if e.gotoPrefix {
+            e.gotoPrefix = false
+            if code == 53 || (ctrl && key == "g") { e.cancel(); cursor(p) }
+            else if key == "g" && !ctrl && !tape.playing { jump() }
+            else { NSSound.beep() }
+            return true
+        }
+        if !e.chord && meta && !ctrl && key == "g" && !tape.playing {
+            e.gotoPrefix = true
+            e.lastYank = nil; e.chainKill = false
+            return true
+        }
         if !e.chord && ((ctrl && meta && ["f","b","k"," "].contains(key)) || (ctrl && !meta && ["a","b","d","e","f","g","h","k","n","o","p","t","w","y"," ","@"].contains(key)) ||
-                         (meta && !ctrl && ["f","b","d","w","y","<",">"].contains(key))) {
+                         (meta && !ctrl && ["f","b","d","w","y","<",">","u","l","c","t","^","{","}","h"].contains(key))) {
             capture(.emacs(key,mods,code))
         }
         if !(meta && key == "y") { e.lastYank = nil }
@@ -80,6 +110,7 @@ extension Editor {
             e.chord = false
             let doc = window?.windowController?.document as? Note
             switch (ctrl,key) {
+            case (true,"t"): transposeLinesEmacs(p)
             case (true,"s"): doc?.save(nil)
             case (true,"f"): docs.selectFiles(nil)
             case (true,"x"):
@@ -103,6 +134,37 @@ extension Editor {
                 setSelectedRange(span(min(mark,backing.length),q))
                 scrollRangeToVisible(span(q,q))
             } else { cursor(q) }
+        }
+        if prefixed {
+            if meta {
+                if key == "{" || key == "}" {
+                    go(paragraphBoundary(p,backward:(key == "{") != (amount < 0),count:abs(amount)))
+                } else {
+                    let q = emacsStep(p,count:key == "b" ? -amount : amount,byWord:true)
+                    if key == "d" { kill(span(p,q),backward:q < p) } else { go(q) }
+                }
+            } else {
+                switch key {
+                case "b","f": go(emacsStep(p,count:key == "b" ? -amount : amount))
+                case "n","p": go(vertical(p,by:key == "p" ? -amount : amount))
+                case "d","h":
+                    let q = emacsStep(p,count:key == "h" ? -amount : amount)
+                    if p != q { e.cancel(); replace(span(p,q),with:"") }
+                case "o":
+                    if amount > 0 { replace(span(p,p),with:String(repeating:ending.text,count:amount),caret:p) }
+                case "k":
+                    var q = line.start
+                    if amount > 0 {
+                        for _ in 0..<amount {
+                            if q >= backing.length { break }
+                            q = row(at:q).end
+                        }
+                    } else if amount < 0 { q = row(at:vertical(p,by:amount)).start }
+                    kill(span(p,q),backward:q < p)
+                default: break
+                }
+            }
+            return true
         }
         if ctrl && meta {
             switch key {
@@ -151,23 +213,42 @@ extension Editor {
             return true
         }
         if meta {
+            if key == "x" {
+                guard !tape.playing else { tape.error = true; return true }
+                (delegate as? Note)?.showPalette(nil)
+                return true
+            }
             if key == ";" { toggleLineComment(nil); return true }
             if code == 51 { kill(span(word(p,"b"),p),backward:true); return true }
             switch key {
+            case "{","}": go(paragraphBoundary(p,backward:key == "{"))
+            case "h":
+                let extending = e.mark != nil && r.length > 0
+                let start = extending ? NSMaxRange(r) : p
+                var at = start
+                while at < backing.length && blankRow(row(at:at)) { at = row(at:at).end }
+                guard at < backing.length, let block = paragraphObject(at,around:false,count:1) else { return true }
+                e.mark = NSMaxRange(block)
+                go(extending ? r.location : block.location)
+            case "t": transposeWordsEmacs(p)
+            case "^": joinPreviousEmacs(p)
             case "b": go(word(p,"b"))
-            case "f","d":
+            case "f","d","u","l","c":
                 var q = p
                 while q < backing.length {
                     let range = span(q,next(q))
                     if backing.rangeOfCharacter(from:.alphanumerics,options:[],range:range).location != NSNotFound { break }
                     q = NSMaxRange(range)
                 }
+                let begin = q
                 while q < backing.length {
                     let range = span(q,next(q))
                     if backing.rangeOfCharacter(from:.alphanumerics,options:[],range:range).location == NSNotFound { break }
                     q = NSMaxRange(range)
                 }
-                if key == "d" { kill(span(p,q)) } else { go(q) }
+                if key == "d" { kill(span(p,q)) }
+                else if key == "f" || begin == q { go(q) }
+                else { convertCase(key == "u" ? .upper : key == "l" ? .lower : .title,span(begin,q),landing:.end) }
             case "w": kill(r,copyOnly:true)
             case "y": yankRing(rotate:true)
             case "v": pageUp(nil)

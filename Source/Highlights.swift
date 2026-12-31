@@ -4,6 +4,12 @@ import Cocoa
 // no edits and no traversal of the entire results array while scrolling.
 extension Editor {
     func drawMatches(_ rect:NSRect) {
+        if !occurrences.isEmpty && matches.isEmpty && multi.isEmpty {
+            drawRanges(occurrences,in:rect,color:.systemTeal)
+        }
+        drawRanges(matches,in:rect,color:.systemYellow)
+    }
+    private func drawRanges(_ matches:[NSRange],in rect:NSRect,color:NSColor) {
         guard !matches.isEmpty, let lm = layoutManager, let tc = textContainer else { return }
         let origin = textContainerOrigin
         let clip = rect.intersection(visibleRect)
@@ -17,7 +23,7 @@ extension Editor {
         }
         NSGraphicsContext.saveGraphicsState()
         NSBezierPath(rect:clip).addClip()
-        NSColor.systemYellow.withAlphaComponent(0.34).setFill()
+        color.withAlphaComponent(0.34).setFill()
         for i in lo..<matches.count {
             let match = matches[i]
             if match.location >= NSMaxRange(visibleChars) { break }

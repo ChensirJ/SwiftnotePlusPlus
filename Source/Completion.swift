@@ -23,9 +23,10 @@ struct CompletionRequest {
         let text = t.backing, p = t.selectedRange().location
         var allowed = CharacterSet.alphanumerics.union(.nonBaseCharacters)
         allowed.insert(charactersIn:"_")
+        if language.markup { allowed.insert(charactersIn:":-") }
         if language == .lisp { allowed.insert(charactersIn:"-*/?!+:") }
         if language == .vim { allowed.insert(charactersIn:":#") }
-        if language == .js { allowed.insert(charactersIn:"$") }
+        if language == .js || language == .java { allowed.insert(charactersIn:"$") }
         // Never append a second suffix when completing in the middle of a name.
         if p < text.length {
             let next = text.rangeOfComposedCharacterSequence(at:p)
@@ -56,7 +57,8 @@ struct CompletionRequest {
         switch language {
         case .lisp: extra = "*/?!+:-"
         case .vim: extra = ":#"
-        case .js: extra = "$"
+        case .html,.xml: extra = ":-"
+        case .js,.java: extra = "$"
         default: extra = ""
         }
         let chars = #"\p{L}\p{N}\p{M}_"# + extra
@@ -124,10 +126,10 @@ final class CompletionList:NSView {
             }
             let style = NSMutableParagraphStyle()
             style.lineBreakMode = .byTruncatingTail
-            (entries[i].word as NSString).draw(in:NSRect(x:14,y:row.minY+4,width:row.width-82,height:20),
+            (entries[i].word as NSString).drawCenteredRow(NSRect(x:14,y:row.minY,width:row.width-82,height:row.height),
                 withAttributes:[.font:NSFont.monospacedSystemFont(ofSize:13,weight:.medium),
                                 .foregroundColor:active ? NSColor.white:NSColor.labelColor,.paragraphStyle:style])
-            (entries[i].detail as NSString).draw(at:NSPoint(x:row.maxX-55,y:row.minY+5),
+            (entries[i].detail as NSString).drawCenteredRow(NSRect(x:row.maxX-55,y:row.minY,width:55,height:row.height),
                 withAttributes:[.font:NSFont.systemFont(ofSize:11),.foregroundColor:active ? NSColor.white:NSColor.secondaryLabelColor])
         }
     }

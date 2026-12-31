@@ -16,6 +16,12 @@ enum SymbolIndex {
         switch language {
         case .vim: return #"(?i)(?:export\h+)?(fu(?:n(?:c(?:t(?:i(?:o(?:n)?)?)?)?)?)?|def|command)!?\h+(?:-\S+\h+)*([\w:#.<>]+)"#
         case .lisp: return #"\((defun|defsubst|defmacro|defvar|defconst|defcustom|cl-defun|define-minor-mode|define-derived-mode)\h+([^\s()]+)"#
+        case .rust: return #"(?:pub(?:\([^)\r\n]*\))?\h+)?(?:(?:async|unsafe|const)\h+){0,3}(fn|struct|trait|type|enum|mod|union|static|const)\h+((?:r#)?\w+)"#
+        case .go: return #"(func|type|const|var)\h+(?:\([^)\r\n]*\)\h+)?(\w+)"#
+        case .java: return #"(?:(?:public|protected|private|abstract|static|final|sealed|strictfp|native|synchronized|default)\h+){0,8}(?:(class|interface|enum|record)\h+([\w$]+)|(?!(?:return|throw|new|if|while|switch|for|catch)\b)[\w.$]+(?:<[^;{}\r\n]+>)?(?:\[\])*\h+()([\w$]+)\h*\()"#
+        case .kotlin: return #"(?:(?:public|protected|private|internal|abstract|open|override|final|sealed|data|enum|annotation|inline|suspend|operator|infix|tailrec)\h+){0,8}(fun|class|interface|object|typealias)\h+(?:<[^>\r\n]+>\h+)?(?:\w+\.)*([\w]+)"#
+        case .lua: return #"(?:local\h+)?(function)\h+([\w.:]+)"#
+        case .ruby: return #"(def|class|module)\h+((?:self\.)?[\w:]+[?!=]?)"#
         case .python: return #"(?:async\h+)?(class|def)\h+([\w]+)"#
         case .js: return #"(?:export\h+)?(?:default\h+)?(?:declare\h+)?(?:async\h+)?(function\*?|class|interface|type|enum|namespace|const|let)\h+([\w$]+)"#
         case .shell: return #"(function)\h+([\w.-]+)|^\h*()([\w.-]+)\h*\(\h*\)\h*\{"#
@@ -26,6 +32,24 @@ enum SymbolIndex {
         }
     }
     static func scan(_ text:NSString,language:Language,query:String = "",start:Int = 1,limit:Int = 10000,map:LineMap = LineMap()) -> [CodeSymbol] {
+        if language == .markdown { return MarkdownIndex.symbols(text,query:query,start:start,limit:limit) }
+        if language.markup {
+            var result:[CodeSymbol] = []
+            var previous = 0
+            Markup.scan(text) { tag in
+                guard !tag.closing, tag.name.length <= 512,
+                      ![33,63].contains(text.character(at:tag.name.location)) else { return true }
+                let name = text.substring(with:tag.name)
+                guard query.isEmpty || name.localizedCaseInsensitiveContains(query) else { return true }
+                let (line,col) = map.position(text,at:tag.name.location)
+                // MCP pagination resumes by line, so emit one match per line.
+                guard line >= start, line != previous else { return true }
+                previous = line
+                result.append(CodeSymbol(name:name,kind:"tag",line:line,column:col,offset:tag.name.location,length:tag.name.length))
+                return result.count < limit
+            }
+            return result
+        }
         guard let begin = map.offset(text,line:start),
               let regex = try? NSRegularExpression(pattern:"^\\h*"+pattern(language),options:[.anchorsMatchLines]) else { return [] }
         let source = text as String
@@ -139,14 +163,14 @@ final class SymbolSheet:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSSea
     func numberOfRows(in tableView:NSTableView) -> Int { hits.count }
     func tableView(_ tableView:NSTableView,viewFor column:NSTableColumn?,row:Int) -> NSView? {
         guard let id = column?.identifier,hits.indices.contains(row) else { return nil }
-        let field = table.makeView(withIdentifier:id,owner:nil) as? NSTextField ?? NSTextField(labelWithString:"")
-        field.identifier = id
+        let cell = table.centeredCell(id)
+        guard let field = cell.textField else { return nil }
         field.lineBreakMode = .byTruncatingMiddle
         let item = hits[row]
         field.stringValue = id.rawValue == ui("类型","Kind") ? item.kind : id.rawValue == ui("名称","Name") ? item.name : "L\(item.line)"
         field.textColor = id.rawValue == ui("名称","Name") ? .labelColor:.secondaryLabelColor
         field.font = .monospacedSystemFont(ofSize:13,weight:id.rawValue == ui("名称","Name") ? .medium:.regular)
-        return field
+        return cell
     }
     @objc func cancel() { panel.sheetParent?.endSheet(panel) }
     @objc func jump() {

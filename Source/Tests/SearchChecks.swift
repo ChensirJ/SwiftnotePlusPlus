@@ -100,6 +100,31 @@ func testSearch() throws {
     doc.clearBookmarks(nil)
     verify(doc.bookmarks.isEmpty)
     print("PASS selection capture substitution, stale revision rejection, single undo, bookmark movement + wrap")
+    t.string = "A\r\n🙂\n中\rZ"
+    doc.bookmarks = [0,6]
+    doc.invertBookmarks(nil)
+    verify(doc.bookmarks == [3,8])
+    for mode in [0,1] {
+        item.tag = mode
+        t.undoManager?.removeAllActions()
+        doc.filterBookmarks(item)
+        let expected = mode == 0 ? "A\r\n中\r" : "🙂\nZ"
+        let kept:Set<Int> = mode == 0 ? [] : [0,3]
+        verify(t.string == expected && doc.bookmarks == kept)
+        t.undoManager?.undo()
+        verify(t.string == "A\r\n🙂\n中\rZ" && doc.bookmarks == [3,8])
+        t.undoManager?.redo()
+        verify(t.string == expected && doc.bookmarks == kept)
+        t.undoManager?.undo()
+    }
+    doc.clearBookmarks(nil)
+    doc.filterBookmarks(item)
+    verify(t.string == "A\r\n🙂\n中\rZ")
+    t.string = "A\rB\n\nZ"
+    doc.bookmarks = [0,4,5]
+    doc.filterBookmarks(item)
+    verify(t.string == "A\r\nZ" && doc.bookmarks == [0,3])
+    print("PASS bookmark inversion, remove/keep, mixed line endings, emoji, undo and redo with anchors")
 
     let large = SearchSource(String(repeating:"let value = 123 // sample\n",count:400000))
     let benchmark = try SearchTask(SearchSpec(query:"value",sensitive:true))

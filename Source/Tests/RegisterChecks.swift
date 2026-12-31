@@ -1,0 +1,60 @@
+import Cocoa
+
+func testRegisters() throws {
+    let doc = Note()
+    doc.makeWindowControllers()
+    defer { doc.close() }
+    doc.switchMode(1)
+    let t = doc.editor!
+    func load(_ text:String) {
+        t.vim.reset()
+        t.string = text
+        t.ending = Ending.detect(text)
+        t.cursor(0)
+        t.undoManager?.removeAllActions()
+    }
+    func keys(_ text:String) { for c in text { t.normal(String(c)) } }
+    load("alpha beta")
+    keys("\"ayiw")
+    verify(t.vim.clip("a")?.text == "alpha" && t.vim.selectedRegister == nil)
+    keys("w\"Ayiw")
+    verify(t.vim.clip("a")?.text == "alphabeta")
+    keys("0yiw")
+    verify(t.vim.clip("0")?.text == "alpha")
+    keys("x")
+    verify(t.vim.clip("-")?.text == "a" && t.vim.clip("0")?.text == "alpha")
+    keys("\"_x")
+    verify(t.string == "pha beta" && t.vim.register?.text == "a")
+    RunLoop.main.run(until:Date().addingTimeInterval(0.05))
+    keys("\"aP")
+    verify(t.string == "alphabetapha beta")
+    t.undoManager?.undo()
+    verify(t.string == "pha beta")
+    load("甲🙂\r\n乙\r\n丙")
+    keys("\"byy")
+    verify(t.vim.clip("b")?.linewise == true)
+    keys("dddd")
+    verify(t.vim.clip("2")?.text == "甲🙂\r\n" && t.vim.clip("1")?.text == "乙\r\n")
+    keys("\"2P")
+    verify(t.string == "甲🙂\r\n丙")
+    keys("\"_dd")
+    verify(t.string == "丙" && t.vim.clip("1")?.text == "乙\r\n")
+    keys("\"b2P")
+    verify(t.string == "甲🙂\r\n甲🙂\r\n丙")
+    load("one\ntwo\nthree")
+    keys("\"q2yy")
+    verify(t.vim.clip("q")?.text == "one\ntwo\n")
+    keys("G\"_dd")
+    verify(t.string == "one\ntwo" && t.vim.clip("q")?.text == "one\ntwo\n")
+    load("A🙂Z")
+    keys("vl\"zy")
+    verify(t.vim.clip("z")?.text == "A🙂")
+    let other = VimState()
+    verify(other.clip("z") == nil && other.register == nil)
+    for n in 1...12 { verify(other.saveClip(("\(n)\n",true),operation:"d",name:nil,ending:"\n")) }
+    verify(other.clip("9")?.text == "4\n" && other.clip("1")?.text == "12\n")
+    verify(other.clipUnits == other.clips.values.reduce(0) { $0 + $1.text.utf16.count })
+    let huge = String(repeating:"x",count:VimState.clipBudget+1)
+    verify(!other.saveClip((huge,false),operation:"d",name:"a",ending:"\n") && other.register?.text == "12\n")
+    print("PASS REGISTERS named, append, visual, counts, black hole, 0/-/1-9, CRLF, emoji, isolation, capacity, undo")
+}

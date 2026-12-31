@@ -322,8 +322,8 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
     func tableView(_ tableView:NSTableView,viewFor column:NSTableColumn?,row:Int) -> NSView? {
         guard let column, hits.indices.contains(row) else { return nil }
         let hit = hits[row]
-        let field = tableView.makeView(withIdentifier:column.identifier,owner:self) as? NSTextField ?? NSTextField(labelWithString:"")
-        field.identifier = column.identifier
+        let cell = tableView.centeredCell(column.identifier)
+        guard let field = cell.textField else { return nil }
         field.lineBreakMode = .byTruncatingTail
         switch column.title {
         case ui("文档","Document"): field.stringValue = hit.title
@@ -332,7 +332,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
             field.font = .monospacedSystemFont(ofSize:12,weight:.regular)
             field.stringValue = hit.preview
         }
-        return field
+        return cell
     }
 
     @objc func visit() {

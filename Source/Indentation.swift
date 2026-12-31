@@ -77,12 +77,17 @@ extension Editor {
             return
         }
         let r = selectedRange()
+        if r.length == 0, (delegate as? Note)?.active == .markdown {
+            let line = row(at:r.location)
+            if r.location == line.content && continueList(line,exitEmpty:true) { return }
+        }
         let (text,offset) = indentationAt(r.location,split:r.length == 0)
         insertText(text,replacementRange:r)
         if offset != text.utf16.count { cursor(r.location+offset) }
     }
 
     func openVimLine(_ line:Row,below:Bool) {
+        if below && continueList(line,exitEmpty:false) { vim.insert = true; return }
         let at = below ? line.content : line.start
         let prefix = indentation.enabled ? leading(line,to:line.content) : ""
         let value = below ? indentationAt(at,split:false).0 : prefix+ending.text

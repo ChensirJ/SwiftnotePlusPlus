@@ -51,7 +51,7 @@ func testPaged() throws {
     print("PASS paging: BOM, CRLF, UTF8 edges, copy fallback, sparse variable patches, Save As, repeated save")
     // UTF-16
     let wide = String(repeating:"0123456789abcde🙂中\u{feff}👨‍👧",count:200) + String(repeating:"long text 文字\r\n",count:80)
-    for codec in [Encoding.le,.be] {
+    for codec in [Encoding.le,.be,.le32,.be32] {
         let data = try codec.encode(wide)
         try data.write(to:file)
         let reader = try PagedFile(url:file,block:32)
@@ -72,6 +72,24 @@ func testPaged() throws {
     }
     verify((try? Encoding.le.decodeBody(Data([0,216]))) == nil)
     print("PASS UTF16 LE and BE paging, surrogate pairs, CRLF, interior FEFF, variable edit, malformed rejected")
+    for format in [Encoding.le32,.be32] {
+        let source = "A🙂中\r\n\u{feff}\u{10FFFF}"
+        let body = source.data(using:format.codec)!
+        verify(format.body(source) == body)
+        let (codec,text) = try Encoding.decode(Data(format.prefix)+body)
+        verify(codec == format && text.utf8.elementsEqual(source.utf8))
+        for value:UInt32 in [0,0xd800,0xdfff,0x110000,0xffffffff] {
+            var word = format == .le32 ? value.littleEndian : value.bigEndian
+            let bad = Data(format.prefix) + withUnsafeBytes(of:&word) { Data($0) }
+            verify((try? Encoding.decode(bad)) == nil)
+        }
+        for n in 1...3 {
+            let short = Data(format.prefix) + body.dropLast(n)
+            try short.write(to:file)
+            verify((try? Encoding.decode(short)) == nil && (try? PagedFile(url:file,block:32)) == nil)
+        }
+    }
+    print("PASS UTF32 BOM priority, both byte orders, Foundation byte parity, paging, save, invalid scalars and truncation")
     var damaged = Data(repeating:65,count:96)
     damaged[71] = 255
     try damaged.write(to:file)
@@ -110,6 +128,7 @@ private func testPagedDocument(_ dir:URL) throws {
     guard let t = doc.editor else { verify(false); return }
     verify(t.backing.length == PagedFile.standardSize)
     verify(doc.pageBar != nil && pages.count == 2*mb)
+    verify(!doc.canCopyLocation(file.items.first { $0.action == #selector(Note.copyFileLocation(_:)) && $0.tag == FileLocation.point.rawValue }!))
     verify(!doc.isDocumentEdited)
     let ready = DispatchTime.now().uptimeNanoseconds
     t.replace(NSRange(location:0,length:1),with:"A")

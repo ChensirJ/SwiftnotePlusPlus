@@ -9,8 +9,32 @@ if CommandLine.arguments.dropFirst().first == "--mcp" {
     exit(0)
 }
 
+#if SELF_TEST
+if CommandLine.arguments.dropFirst().first == "--integration" {
+    do { try checkProductionTransport() }
+    catch { fputs("FAIL MCP integration: \(error.localizedDescription)\n",stderr); exit(1) }
+    exit(0)
+}
+if CommandLine.arguments.dropFirst().first == "--transport-test" {
+    fputs("final response\n",stdout)
+    fputs("preserved\n",stderr)
+    detachTransport()
+    fputs("must not reach the client\n",stderr)
+    usleep(500000)
+    exit(getchar() == EOF ? 0 : 1)
+}
+#endif
+
 let liveMode = CommandLine.arguments.dropFirst().first == "--mcp-editor"
 final class SwiftnoteApp:NSApplication {
+    // A stdio client launches a separate process, not a continuation of
+    // the user's desktop session. Do not import other document windows.
+    override func restoreWindow(withIdentifier identifier:NSUserInterfaceItemIdentifier,
+                                state:NSCoder,completionHandler:@escaping (NSWindow?,Error?)->Void) -> Bool {
+        if liveMode { return false }
+        return super.restoreWindow(withIdentifier:identifier,state:state,completionHandler:completionHandler)
+    }
+
     override func terminate(_ sender:Any?) {
         if !liveMode && Workspace.enabled && !docs.restoringSession {
             startup.pendingSession = try? Workspace.capture().encoded()
@@ -19,6 +43,7 @@ final class SwiftnoteApp:NSApplication {
     }
 }
 let app = SwiftnoteApp.shared
+if liveMode { app.disableRelaunchOnLogin() }
 final class Startup: NSObject, NSApplicationDelegate {
     var pendingSession:Data?
     func applicationShouldOpenUntitledFile(_ sender:NSApplication) -> Bool {
@@ -39,7 +64,11 @@ final class Startup: NSObject, NSApplicationDelegate {
         if CommandLine.arguments.contains("--launch-test") {
             verify(docs.documents.first is Note)
             print("PASS launch", docs.documents.count, "documents")
-            exit(0)
+            _ = Timer.scheduledTimer(withTimeInterval:0.15,repeats:false) { _ in
+                do { try testPalette(); exit(0) }
+                catch { fputs("FAIL palette: \(error)\n",stderr); exit(1) }
+            }
+            return
         }
 #endif
         if docs.documents.isEmpty, let session = Workspace.previous {
@@ -66,6 +95,7 @@ extension NSMenu {
 }
 let applicationMenu = menu("Swiftnote++")
 _ = applicationMenu.bind(ui("关于 Swiftnote++","About Swiftnote++"),"aboutNote:","",startup)
+if !liveMode { _ = applicationMenu.bind(ui("设置…","Settings…"),"openSettings:",",",startup) }
 let interfaceMenu = NSMenu()
 applicationMenu.addItem(withTitle:"Interface Language / 界面语言",action:nil,keyEquivalent:"").submenu = interfaceMenu
 for (index,title) in ["English","简体中文"].enumerated() {
@@ -79,8 +109,26 @@ let file = menu(ui("文件","File"))
 _ = file.bind(ui("新建","New"),"newDocument:","n",docs)
 _ = file.bind(ui("打开…","Open…"),"selectFiles:","o",docs)
 file.bind(ui("打开文件夹…","Open Folder…"),"chooseFolder:","o").keyEquivalentModifierMask = [.command,.option]
+if !liveMode {
+    let title = ui("打开最近使用","Open Recent")
+    let recent = NSMenu(title:title)
+    recent.delegate = docs
+    file.addItem(withTitle:title,action:nil,keyEquivalent:"").submenu = recent
+}
 _ = file.bind(ui("保存","Save"),"saveDocument:","s")
 _ = file.bind(ui("另存为…","Save As…"),"saveDocumentAs:","S")
+file.addItem(.separator())
+file.bind(ui("在 Finder 中显示","Reveal in Finder"),"revealFile:","r").keyEquivalentModifierMask = [.command,.option]
+for kind in FileLocation.allCases {
+    let item = file.bind(kind.title,"copyFileLocation:",kind == .path ? "c":"")
+    item.tag = kind.rawValue
+    if kind == .path { item.keyEquivalentModifierMask = [.command,.option] }
+}
+file.addItem(.separator())
+_ = file.bind(ui("打印…","Print…"),"printText:","p")
+file.bind(ui("打印选区…","Print Selection…"),"printText:","p").keyEquivalentModifierMask = [.option,.command]
+file.items.last?.tag = 1
+file.bind(ui("打印 Markdown 预览…","Print Markdown Preview…"),"printMarkdown:","p").keyEquivalentModifierMask = [.command,.option,.shift]
 _ = file.bind(ui("关闭","Close"),"performClose:","w")
 _ = file.bind(ui("停止共享当前文档 (MCP)","Stop Sharing Document (MCP)"),"stopSharing:","")
 if !liveMode {
@@ -95,7 +143,7 @@ for (title,action,key) in [(ui("撤销","Undo"),"undo:","z"),(ui("重做","Redo"
 }
 edit.bind(ui("代码补全","Code Completion"),"suggestCode:","/").keyEquivalentModifierMask = [.option]
 _ = edit.bind(ui("键入时自动补全","Complete as You Type"),"autoSuggest:","")
-_ = edit.bind(ui("跳转到行…","Go to Line…"),"jump","l")
+_ = edit.bind(ui("跳转到位置…","Go to Location…"),"jump","l")
 edit.bind(ui("跳到配对括号","Jump to Matching Bracket"),"matchPair:","m").keyEquivalentModifierMask = [.control,.command]
 edit.bind(ui("选中括号及内容","Select Bracket Pair and Contents"),"selectPair:","m").keyEquivalentModifierMask = [.shift,.control,.command]
 edit.addItem(.separator())
@@ -122,8 +170,11 @@ for (index,title) in [ui("下方添加光标","Add Cursor Below"),ui("上方添�
     item.tag = index
     item.keyEquivalentModifierMask = [.option,.command,.shift]
 }
+edit.bind(ui("转换为列选区","Convert to Column Selection"),"rectangularSelection:","c").keyEquivalentModifierMask = [.control,.option,.command]
+edit.bind(ui("插入数字序列…","Insert Number Series…"),"promptSeries:","n").keyEquivalentModifierMask = [.option,.command]
 edit.bind(ui("撤回最后一个光标","Remove Last Cursor"),"fewerCursors:","u").keyEquivalentModifierMask = [.command,.option]
 let searchMenu = menu(ui("搜索","Search"))
+_ = searchMenu.bind(ui("命令面板…","Command Palette…"),"showPalette:","k")
 _ = searchMenu.bind(ui("前往符号…","Go to Symbol…"),"showSymbols:","P")
 searchMenu.bind(ui("高级查找与替换…","Advanced Find and Replace…"),"advancedFind:","f").keyEquivalentModifierMask = [.option,.command]
 searchMenu.bind(ui("在选区中查找…","Find in Selection…"),"advancedFind:","").tag = 1
@@ -140,6 +191,9 @@ let previousMark = searchMenu.bind(ui("上一书签","Previous Bookmark"),"visit
 previousMark.keyEquivalentModifierMask = [.command,.option,.shift]
 previousMark.tag = 1
 _ = searchMenu.bind(ui("复制书签行","Copy Bookmarked Lines"),"copyBookmarks:","")
+_ = searchMenu.bind(ui("反选书签","Invert Bookmarks"),"invertBookmarks:","")
+_ = searchMenu.bind(ui("删除书签行","Remove Bookmarked Lines"),"filterBookmarks:","")
+searchMenu.bind(ui("仅保留书签行","Keep Only Bookmarked Lines"),"filterBookmarks:","").tag = 1
 _ = searchMenu.bind(ui("清除所有书签","Clear Bookmarks"),"clearBookmarks:","")
 let macros = menu(ui("宏","Macro"))
 macros.bind(ui("开始或停止录制","Start or Stop Recording"),"switchRecording:","r").keyEquivalentModifierMask = [.control,.command]
@@ -158,15 +212,33 @@ for (i,title) in ["macOS","Vim","Emacs"].enumerated() {
     item.keyEquivalentModifierMask = [.option,.command]
 }
 let format = menu(ui("格式","Format"))
+for action in LetterCase.allCases {
+    let shortcut = action == .upper ? "U" : action == .lower ? "L" : ""
+    format.bind(action.label,"changeLetterCase:",shortcut).tag = action.rawValue
+}
+format.addItem(.separator())
+for action in SelectionCodec.allCases {
+    format.bind(action.label,"convertSelection:","").tag = action.rawValue
+}
+format.addItem(.separator())
 _ = format.bind(ui("自动缩进","Auto Indent"),"toggleIndent:","")
 for (width,label) in [(2,ui("缩进：2 空格","Indent: 2 Spaces")),(4,ui("缩进：4 空格","Indent: 4 Spaces")),(8,ui("缩进：8 空格","Indent: 8 Spaces")),(0,ui("缩进：制表符","Indent: Tabs"))] {
     format.bind(label,"chooseIndent:","").tag = width
 }
 format.addItem(.separator())
 _ = format.bind(ui("切换行注释","Toggle Line Comment"),"toggleLineComment:","/")
+format.bind(ui("切换 Markdown 任务","Toggle Markdown Tasks"),"toggleMarkdownTasks:","\r").keyEquivalentModifierMask = [.command]
 format.addItem(.separator())
+let numericSort = NSMenu()
 for (i,action) in RowAction.allCases.enumerated() {
-    if i == 8 || i == 11 { format.addItem(.separator()) }
+    if action.numeric {
+        if numericSort.items.isEmpty {
+            format.addItem(withTitle:ui("按数值排序","Sort by Number"),action:nil,keyEquivalent:"").submenu = numericSort
+        }
+        numericSort.bind(localizedTitle(action.rawValue),"processRows:","").tag = i
+        continue
+    }
+    if i == 8 || i == 11 || action == .toSpaces { format.addItem(.separator()) }
     format.bind(localizedTitle(action.rawValue),"processRows:","").tag = i
 }
 format.addItem(.separator())
@@ -182,15 +254,27 @@ for (index,lang) in Language.allCases.enumerated() {
     languages.bind(localizedTitle(lang.rawValue),"chooseLanguage:","").tag = index
 }
 let windows = menu(ui("窗口","Window"))
+windows.bind(ui("快速切换文档…","Switch Document…"),"switchDocument:","p").keyEquivalentModifierMask = [.command,.control]
 let viewMenu = menu(ui("显示","View"))
+_ = viewMenu.bind(ui("文档统计…","Document Statistics…"),"showStatistics:","i")
+viewMenu.bind(ui("Markdown 预览","Markdown Preview"),"toggleReader:","v").keyEquivalentModifierMask = [.control,.command]
+_ = viewMenu.bind(ui("预览跟随源码滚动","Preview Follows Source"),"toggleReaderFollow:","")
 _ = viewMenu.bind(ui("放大","Zoom In"),"zoomIn:","=")
 _ = viewMenu.bind(ui("缩小","Zoom Out"),"zoomOut:","-")
 _ = viewMenu.bind(ui("实际大小","Actual Size"),"zoomReset:","0")
 viewMenu.addItem(.separator())
 viewMenu.bind(ui("文件夹侧边栏","Folder Sidebar"),"toggleExplorer:","s").keyEquivalentModifierMask = [.command,.control]
 viewMenu.bind(ui("折叠或展开当前块","Toggle Fold"),"toggleFold:","[").keyEquivalentModifierMask = [.control,.command]
+viewMenu.bind(ui("全部折叠","Fold All"),"foldAtLevel:","[").keyEquivalentModifierMask = [.control,.option,.command]
+let levelMenu = NSMenu()
+viewMenu.addItem(withTitle:ui("按层级折叠","Fold at Level"),action:nil,keyEquivalent:"").submenu = levelMenu
+for depth in 1...7 {
+    levelMenu.bind(ui("层级 ","Level ") + String(depth),"foldAtLevel:","").tag = depth
+}
 viewMenu.bind(ui("全部展开","Unfold All"),"expandFolds:","]").keyEquivalentModifierMask = [.control,.command]
 viewMenu.bind(ui("自动换行","Wrap"),"toggleWrap:","w").keyEquivalentModifierMask = [.option,.command]
+_ = viewMenu.bind(ui("高亮选中的同名标识符","Highlight Selected Identifier"),"toggleSmartHighlight:","")
+viewMenu.bind(ui("显示空白字符","Show Invisibles"),"toggleInvisibles:",".").keyEquivalentModifierMask = [.command,.option]
 viewMenu.bind(ui("显示行号","Show Line Numbers"),"toggleNumbers:","l").keyEquivalentModifierMask = [.option,.command]
 viewMenu.bind(ui("显示或隐藏工具栏","Toggle Toolbar"),"toggleToolbarShown:","t").keyEquivalentModifierMask = [.command,.option]
 _ = viewMenu.bind(ui("自定义工具栏…","Customize Toolbar…"),"runToolbarCustomizationPalette:","")

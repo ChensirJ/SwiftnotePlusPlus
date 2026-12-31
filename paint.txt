@@ -1,0 +1,6 @@
+Before
+PAINT 4000 Swift lines, 150 unchanged viewport calls ms 43.21325
+PASS PAINT viewport repetition, syntax switch, same-length edit, undo, scroll to end and back
+After
+PAINT 4000 Swift lines, 150 unchanged viewport calls ms 0.092625
+PASS PAINT viewport repetition, syntax switch, same-length edit, undo, scroll to end and back

@@ -13,7 +13,7 @@ extension Note: NSToolbarDelegate {
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar:NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.init("sidebar"),.flexibleSpace,.init("new"),.init("open"),.init("save"),.space,.init("mode"),.space,.init("wrap"),.init("find"),.init("advanced")]
+        [.init("sidebar"),.flexibleSpace,.init("new"),.init("open"),.init("save"),.space,.init("mode"),.space,.init("wrap"),.init("reader"),.init("find"),.init("advanced")]
     }
     func toolbarAllowedItemIdentifiers(_ toolbar:NSToolbar) -> [NSToolbarItem.Identifier] {
         toolbarDefaultItemIdentifiers(toolbar)+[.init("numbers"),.init("zoomIn"),.init("zoomOut")]
@@ -37,6 +37,7 @@ extension Note: NSToolbarDelegate {
         case "open": button(ui("打开  ⌘O","Open  ⌘O"),"folder",#selector(openFile))
         case "save": button(ui("保存  ⌘S","Save  ⌘S"),"square.and.arrow.down",#selector(saveFile))
         case "wrap": button(ui("自动换行  ⌥⌘W","Word Wrap  ⌥⌘W"),"return",#selector(toggleWrap(_:)))
+        case "reader": button(ui("Markdown 预览  ⌃⌘V","Markdown Preview  ⌃⌘V"),"rectangle.split.2x1",#selector(toggleReader(_:)))
         case "numbers": button(ui("行号  ⌥⌘L","Line Numbers  ⌥⌘L"),"list.number",#selector(toggleNumbers(_:)))
         case "zoomIn": button(ui("放大","Zoom In"),"plus.magnifyingglass",#selector(zoomIn(_:)))
         case "zoomOut": button(ui("缩小","Zoom Out"),"minus.magnifyingglass",#selector(zoomOut(_:)))
@@ -82,6 +83,7 @@ extension Note: NSToolbarDelegate {
         let width = gutter.frame.minX + (gutter.isHidden ? 0 : gutter.frame.width)
         let rect = scroll.frame
         scroll.frame = NSRect(x:width,y:rect.minY,width:rect.maxX-width,height:rect.height)
+        reader?.layoutPane()
         schedule()
     }
 

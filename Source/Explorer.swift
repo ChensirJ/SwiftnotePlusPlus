@@ -110,17 +110,7 @@ final class Explorer:NSView, NSOutlineViewDataSource, NSOutlineViewDelegate {
     func outlineView(_ v:NSOutlineView,viewFor col:NSTableColumn?,item:Any) -> NSView? {
         guard let node = item as? Branch else { return nil }
         let id = NSUserInterfaceItemIdentifier("entry")
-        let cell = v.makeView(withIdentifier:id,owner:nil) as? NSTableCellView ?? NSTableCellView(frame:NSRect(x:0,y:0,width:175,height:25))
-        if cell.identifier == nil {
-            cell.identifier = id
-            let image = NSImageView(frame:NSRect(x:0,y:4,width:17,height:17))
-            let field = NSTextField(labelWithString:"")
-            field.frame = NSRect(x:22,y:3,width:cell.bounds.width-22,height:19)
-            field.autoresizingMask = .width
-            field.lineBreakMode = .byTruncatingMiddle
-            cell.addSubview(image); cell.imageView = image
-            cell.addSubview(field); cell.textField = field
-        }
+        let cell = v.centeredCell(id,icon:true)
         cell.imageView?.image = NSImage(systemSymbolName:node.folder ? "folder.fill":"doc.text",accessibilityDescription:nil)
         cell.imageView?.contentTintColor = node.folder ? .controlAccentColor:.secondaryLabelColor
         cell.textField?.stringValue = node.url.lastPathComponent
@@ -172,6 +162,7 @@ extension Note {
         let x = gutter.frame.minX + (gutter.isHidden ? 0 : gutter.frame.width)
         let r = scroll.frame
         scroll.frame = NSRect(x:x,y:r.minY,width:r.maxX-x,height:r.height)
+        reader?.layoutPane()
         editor.window?.makeFirstResponder(editor)
         schedule()
     }

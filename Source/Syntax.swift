@@ -5,15 +5,21 @@ enum Language: String, CaseIterable {
     case vim = "Vimscript", lisp = "Emacs Lisp", swift = "Swift", python = "Python"
     case js = "JavaScript / TypeScript", c = "C / C++", json = "JSON", shell = "Shell", sql = "SQL"
 
+    case html = "HTML", xml = "XML / SVG"
+    case rust = "Rust", go = "Go", java = "Java", kotlin = "Kotlin", lua = "Lua", ruby = "Ruby"
+    case markdown = "Markdown"
+
     static func detect(_ url: URL?) -> Language {
         guard let url else { return .common }
         switch url.lastPathComponent.lowercased() {
         case ".vimrc","vimrc",".gvimrc","gvimrc": return .vim
+        case "gemfile","rakefile","podfile": return .ruby
         case ".emacs","_emacs": return .lisp
         case ".bashrc",".zshrc",".profile": return .shell
         default: break
         }
         switch url.pathExtension.lowercased() {
+        case "md","markdown","mdown","mkd","mkdn": return .markdown
         case "vim": return .vim
         case "el","elisp": return .lisp
         case "swift": return .swift
@@ -22,6 +28,14 @@ enum Language: String, CaseIterable {
         case "c","cpp","cc","h","hpp","m","mm","cxx": return .c
         case "json","jsonl": return .json
         case "sh","zsh","bash": return .shell
+        case "htm","html": return .html
+        case "xml","xhtml","svg","xsl","xslt","xsd","rss": return .xml
+        case "rs": return .rust
+        case "go": return .go
+        case "java": return .java
+        case "kt","kts": return .kotlin
+        case "lua": return .lua
+        case "rb","rake","gemspec","ru": return .ruby
         case "sql": return .sql
         case "txt","log": return .plain
         default: return .common
@@ -30,7 +44,7 @@ enum Language: String, CaseIterable {
 
     var keywords: String {
         switch self {
-        case .automatic,.plain: return ""
+        case .automatic,.plain,.markdown: return ""
         case .vim: return "vim9script let const var unlet set setlocal setglobal call echo echom echoerr function endfunction def enddef if elseif else endif for in endfor while endwhile try catch finally endtry throw return finish break continue execute source runtime autocmd augroup command map nmap imap vmap nnoremap inoremap vnoremap noremap silent normal syntax highlight colorscheme filetype plugin true false"
         case .lisp: return "defun defvar defcustom defconst defmacro lambda let let* setq setq-local setf if when unless cond and or not progn prog1 while dolist dotimes interactive require provide load autoload add-hook use-package quote function nil t catch throw save-excursion with-current-buffer current-buffer message global-set-key kbd"
         case .swift: return "import struct actor class enum protocol extension associatedtype typealias func init deinit subscript var let static private fileprivate open public internal final override weak unowned mutating nonmutating inout guard if else switch case default for in while repeat break continue return defer throw throws rethrows try catch do as is nil true false async await some any self Self super where get set didSet willSet"
@@ -38,6 +52,14 @@ enum Language: String, CaseIterable {
         case .js: return "import export from default function class extends implements interface enum type const let var if else for in of while do switch case return throw try catch finally break continue new typeof void delete this super true false null undefined async await yield as static readonly"
         case .c: return "auto bool break case catch char class const constexpr continue default delete do double else enum explicit extern false float for friend if inline int long namespace new nullptr operator private protected public register return short signed sizeof static struct switch template this throw true try typedef typename union unsigned using virtual void volatile while"
         case .shell: return "if then elif else fi case esac for in while until do done function select echo export local readonly declare source return exit break continue"
+        case .html: return "html head body meta title link style script main section article nav aside header footer div span form input label button img figure table tbody thead tr td th pre code strong class href type id name src alt role data- aria-label placeholder"
+        case .xml: return "xmlns version encoding schemaLocation svg path rect circle viewBox width height fill stroke"
+        case .rust: return "as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while yield"
+        case .go: return "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil iota"
+        case .java: return "abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public record return sealed short static strictfp super switch synchronized this throw throws transient try var void volatile while yield true false null"
+        case .kotlin: return "as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while by catch constructor delegate dynamic field file finally get import init param property receiver set abstract actual annotation companion const crossinline data enum expect external final infix inline inner internal lateinit open operator out override private protected public reified sealed suspend tailrec vararg"
+        case .lua: return "and break do else elseif end false for function goto if in local nil not or repeat return then true until while"
+        case .ruby: return "alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield require include attr_reader attr_writer attr_accessor private public protected"
         case .json: return "true false null"
         case .sql: return "select from where and or not as group by order asc desc having join inner left outer right on distinct null is insert into values update set delete create table drop alter index primary key default with union all limit offset case when then else end"
         case .common: return "class struct import if else for while switch case return var let const func def enum public private async await function true false nil null in try guard throw static final"
@@ -49,7 +71,8 @@ enum Language: String, CaseIterable {
         switch self {
         case .vim: comment = #"^[\t ]*"[^\r\n]*|(?:^|[ \t])#[^\r\n]*"#
         case .lisp: comment = #";[^\r\n]*"#
-        case .python,.shell: comment = #"#[^\r\n]*"#
+        case .lua: comment = #"--(?:\[\[[\s\S]*?\]\]|[^\r\n]*)"#
+        case .python,.shell,.ruby: comment = #"#[^\r\n]*"#
         case .sql: comment = #"--[^\r\n]*|/\*[\s\S]*?\*/"#
         case .json: comment = #"(?!)"#
         case .common: comment = #"(?://|#)[^\r\n]*"#
@@ -59,6 +82,9 @@ enum Language: String, CaseIterable {
         if self != .lisp && self != .json {
             strings += #"|'(?:\\.|[^'\\\n])*'"#
         }
+        if self == .go { strings = #"\x60[^\x60]*\x60|"# + strings }
+        if self == .lua { strings = #"\[\[[\s\S]*?\]\]|"# + strings }
+        if self == .java || self == .kotlin { strings = #"\x22{3}[\s\S]*?\x22{3}|"# + strings }
         let words = keywords.split(separator:" ").sorted { $0.count > $1.count }
             .map { NSRegularExpression.escapedPattern(for:String($0)) }.joined(separator:"|")
         let symbol = self == .lisp ? #"[\w*?-]"# : #"\w"#
@@ -68,11 +94,18 @@ enum Language: String, CaseIterable {
         return try! NSRegularExpression(pattern:pattern, options:options)
     }
 
+    private static let lexerLock = NSLock()
     private static var lexers: [Language:NSRegularExpression] = [:]
     func highlight(_ text: String, apply:(NSRange,NSColor)->Void) {
+        if self == .markdown { MarkdownIndex.highlight(text,apply); return }
+        if markup { Markup.highlight(text,apply); return }
         guard self != .plain && self != .automatic else { return }
-        let lexer = Self.lexers[self] ?? makeLexer()
-        Self.lexers[self] = lexer
+        let lexer = Self.lexerLock.withLock {
+            if let cached = Self.lexers[self] { return cached }
+            let compiled = makeLexer()
+            Self.lexers[self] = compiled
+            return compiled
+        }
         let range = NSRange(location:0,length:text.utf16.count)
         for m in lexer.matches(in:text,range:range) {
             if m.range(at:1).location != NSNotFound { apply(m.range,.systemGreen) }

@@ -60,6 +60,53 @@ func testRowTools() throws {
         while t.transforming && Date() < stop { RunLoop.main.run(until:Date().addingTimeInterval(0.01)) }
         verify(!t.transforming)
     }
+    let whitespace = " \t  A\tB\r\n\t中🙂\u{85}   C\u{2028} \t\u{2029}  \tD\r  "
+    let expanded = "      A\tB\r\n    中🙂\u{85}   C\u{2028}    \u{2029}    D\r  "
+    let compact = "\t  A\tB\r\n\t中🙂\u{85}   C\u{2028}\t\u{2029}\tD\r  "
+    verify(RowTools.apply(.toSpaces,to:whitespace) == expanded)
+    verify(RowTools.apply(.toTabs,to:expanded) == compact)
+    for width in [2,4,8] {
+        for n in 0...32 {
+            let prefix = String(repeating:" ",count:n)
+            let input = prefix + "\t\t 🙂\t"
+            let goal = String(repeating:" ",count:(n/width+2)*width) + " 🙂\t"
+            verify(RowTools.apply(.toSpaces,to:input,width:width) == goal)
+            let reduced = RowTools.apply(.toTabs,to:goal,width:width)!
+            verify(RowTools.apply(.toSpaces,to:reduced,width:width) == goal)
+        }
+    }
+    let originalIndent = "\tX\r\n\tA\r\n  \tB\r\n\tZ"
+    t.string = originalIndent
+    t.indentation.width = 4
+    d.bookmarks = [0,4,8,14]
+    t.setSelectedRange(NSRange(location:4,length:10))
+    t.undoManager?.removeAllActions()
+    t.runRows(.toSpaces)
+    verify(t.string == "\tX\r\n    A\r\n    B\r\n\tZ" && d.bookmarks == [0,4,11,18])
+    verify(t.selectedRange() == NSRange(location:4,length:14))
+    t.undoManager?.undo()
+    verify(t.string == originalIndent && d.bookmarks == [0,4,8,14])
+    t.undoManager?.redo()
+    verify(d.bookmarks == [0,4,11,18])
+    d.clearBookmarks(nil)
+    t.string = String(repeating:"\tA\n",count:12000)
+    t.cursor(0)
+    t.runRows(.toSpaces)
+    verify(t.transforming)
+    t.indentation.width = 2
+    wait()
+    verify(t.string == String(repeating:"\tA\n",count:12000))
+    t.runRows(.toSpaces)
+    wait()
+    verify(t.string == String(repeating:"  A\n",count:12000))
+    let sampleIndent = String(repeating:" \t🙂中\tdata\r\n",count:120000)
+    let beforeIndent = DispatchTime.now().uptimeNanoseconds
+    let converted = RowTools.apply(.toSpaces,to:sampleIndent)
+    let elapsedIndent = Double(DispatchTime.now().uptimeNanoseconds-beforeIndent)/1e6
+    verify(converted == String(repeating:"    🙂中\tdata\r\n",count:120000))
+    print("PASS INDENT conversion 2/4/8, mixed separators, interior tabs, selection bookmarks undo/redo, stale width, 120k rows ms",elapsedIndent)
+    t.string = big
+    t.cursor(0)
     t.runRows(.asc)
     verify(t.transforming)
     t.insertText("!",replacementRange:t.selectedRange())

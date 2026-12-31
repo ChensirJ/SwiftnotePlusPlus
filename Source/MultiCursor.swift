@@ -117,9 +117,18 @@ extension Editor {
         let s = backing
         let length = text.utf16.count
         guard length <= (32*1024*1024)/multi.count else { NSSound.beep(); return }
+        let column = columnMode
+        let selectionOnly = column && multi.contains { $0.length > 0 }
         var targets:[NSRange] = []
         for r in multi {
             guard NSMaxRange(r) <= s.length else { endMulti(); return }
+            if column && r.length == 0 && delete != 0 {
+                let line = row(at:r.location)
+                if selectionOnly || (delete < 0 && r.location == line.start) || (delete > 0 && r.location == line.content) {
+                    targets.append(r)
+                    continue
+                }
+            }
             if r.length == 0 && delete < 0 { targets.append(span(previous(r.location),r.location)) }
             else if r.length == 0 && delete > 0 { targets.append(span(r.location,next(r.location))) }
             else { targets.append(r) }
@@ -149,6 +158,7 @@ extension Editor {
             undoManager?.setActionName(ui("多光标编辑","Multi-Cursor Edit"))
         }
         setPoints(carets)
+        columnMode = column && !multi.isEmpty
     }
 
     func drawExtraSelections(in rect:NSRect) {

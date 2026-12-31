@@ -84,11 +84,16 @@ extension Editor {
     }
     @objc func matchPair(_ sender:Any?) {
         let p = selectedRange().location
-        guard let q = matching(p,scanLine:false) ?? (p > 0 ? matching(previous(p),scanLine:false) : nil) else { NSSound.beep(); return }
+        guard let q = markupPair(p)?.target ?? matching(p,scanLine:false) ?? (p > 0 ? matching(previous(p),scanLine:false) : nil) else { NSSound.beep(); return }
         endMulti(); vim.reset(); emacs.cancel(); cursor(q); refresh()
     }
     @objc func selectPair(_ sender:Any?) {
         let p = selectedRange().location
+        if let range = markupPair(p)?.area {
+            endMulti(); vim.reset(); emacs.cancel()
+            setSelectedRange(range); scrollRangeToVisible(range); refresh()
+            return
+        }
         let map = pairs(at:p)
         guard let r = map.enclosing(p) ?? (p > 0 ? map.enclosing(previous(p)) : nil) else { NSSound.beep(); return }
         endMulti(); vim.reset(); emacs.cancel()

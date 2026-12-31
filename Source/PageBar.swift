@@ -66,6 +66,7 @@ extension Note {
         } else { return }
         let h = max(40,host.bounds.height-bottom)
         scroll.frame = NSRect(x:scroll.frame.minX,y:bottom,width:scroll.frame.width,height:h)
+        reader?.layoutPane()
         gutter.frame = NSRect(x:gutter.frame.minX,y:bottom,width:gutter.frame.width,height:h)
         if let e = explorer { e.frame = NSRect(x:0,y:bottom,width:e.frame.width,height:h) }
         editor.minSize = NSSize(width:0,height:h)
@@ -86,6 +87,7 @@ extension Note {
         undoManager?.removeAllActions()
         editor.tape.cancel()
         editor.vim.reset()
+        editor.vim.marks.removeAll()
         editor.emacs.cancel()
         editor.matches = []
         expandFolds(nil)

@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 bin="../Swiftnote++.app/Contents/MacOS/Swiftnote++"
 codesign --verify ../Swiftnote++.app
 shasum -a 256 *.swift Tests/*.swift Examples/*.snmacro Info.plist Artwork/AppIcon.icns "$bin"
-if strings "$bin" | grep -E 'testMCP|^--test$|^--large-test$|^--launch-test$'; then
+if strings "$bin" | grep -E 'testMCP|^--integration$|^--transport-test$|^--test$|^--large-test$|^--launch-test$'; then
     echo 'Test entry point in production binary' >&2
     exit 1
 fi
@@ -24,11 +24,10 @@ if [[ "${SWIFTNOTE_GB_TEST:-0}" == "1" ]]; then
     exit 0
 fi
 "$testbin" --test
-"$testbin" --launch-test
-printf 'one\r\ntwo 中国\r\nthree\nfunc VerifySymbol() {}\n' > "$stage/shared.txt"
-cp "$stage/shared.txt" "$stage/expected"
-for mode in --mcp --mcp-editor; do
-    "$bin" "$mode" "$stage/shared.txt" <<'JSON' > "$stage/out"
+open -n -W --stdout "$stage/launch.log" --stderr "$stage/launch.err" --env "SN_PALETTE=${SN_PALETTE:-$stage/palette.png}" "$stage/SwiftnoteTests.app" --args --launch-test
+cat "$stage/launch.err" "$stage/launch.log"
+grep -q '^PASS PALETTE ' "$stage/launch.log"
+cat > "$stage/requests" <<'JSON'
 {"jsonrpc":"2.0","method":"initialize","id":1,"params":{"protocolVersion":"2025-06-18","clientInfo":{"name":"smoke","version":"1"},"capabilities":{}}}
 {"jsonrpc":"2.0","method":"notifications/initialized"}
 {"jsonrpc":"2.0","method":"tools/list","id":2}
@@ -36,18 +35,9 @@ for mode in --mcp --mcp-editor; do
 {"jsonrpc":"2.0","method":"tools/call","id":4,"params":{"name":"read_lines","arguments":{"path":"another.txt"}}}
 {"jsonrpc":"2.0","method":"tools/call","id":5,"params":{"name":"document_symbols","arguments":{"query":"verifysymbol"}}}
 {"jsonrpc":"2.0","method":"tools/call","id":6,"params":{"name":"read_range","arguments":{"offset":9,"length":2}}}
+{"jsonrpc":"2.0","method":"tools/call","id":7,"params":{"name":"search_text","arguments":{"query":"中国","limit":1}}}
+{"jsonrpc":"2.0","method":"tools/call","id":8,"params":{"name":"read_context","arguments":{"offset":9,"before":0,"after":1}}}
+{"jsonrpc":"2.0","method":"tools/call","id":9,"params":{"name":"document_info","arguments":{}}}
+{"jsonrpc":"2.0","method":"tools/call","id":10,"params":{"name":"resolve_position","arguments":{"line":2,"column":5}}}
 JSON
-    cat "$stage/out"
-    test "$(wc -l < "$stage/out")" -eq 6
-    sed -n '5p' "$stage/out" | grep -q 'VerifySymbol'
-    sed -n '6p' "$stage/out" | grep -q '中国' 
-    grep -q '2: two 中国' "$stage/out"
-    grep -q -- '-32602' "$stage/out"
-    if [[ "$mode" == "--mcp" ]]; then
-        if grep -q replace_selection "$stage/out"; then exit 1; fi
-    else
-        grep -q replace_selection "$stage/out"
-    fi
-    cmp "$stage/shared.txt" "$stage/expected"
-    echo "PASS $mode stdio, symbols + exact range + lines, scope, source unchanged"
-done
+"$testbin" --integration "$bin" "$stage/requests"

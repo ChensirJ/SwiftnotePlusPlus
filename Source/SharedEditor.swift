@@ -26,6 +26,34 @@ final class SharedEditor {
         ticket = nil
     }
 
+    // Fixed diagnostics only: never log user paths, document names or contents.
+    enum Preservation:String {
+        case reused, revoked, replaced, moved, otherDocuments, changed, unsaved
+        case multipleWindows, unavailable, sheet, composing
+    }
+    private(set) var preserved:Preservation?
+
+    func disconnect(documents:[NSDocument],openedHere:Bool) -> Note? {
+        precondition(Thread.isMainThread)
+        defer { stop() }
+        func keep(_ reason:Preservation) -> Note? {
+            preserved = reason
+            return nil
+        }
+        guard openedHere else { return keep(.reused) }
+        guard let note else { return keep(.revoked) }
+        guard note.sharing === self else { return keep(.replaced) }
+        guard note.fileURL == url else { return keep(.moved) }
+        guard documents.count == 1, documents.first === note else { return keep(.otherDocuments) }
+        guard untouched else { return keep(.changed) }
+        guard !note.isDocumentEdited else { return keep(.unsaved) }
+        guard note.windowControllers.count == 1 else { return keep(.multipleWindows) }
+        guard let window = note.windowControllers.first?.window else { return keep(.unavailable) }
+        guard window.attachedSheet == nil else { return keep(.sheet) }
+        guard !note.editor.hasMarkedText() else { return keep(.composing) }
+        return note
+    }
+
     func stop() {
         ticket = nil
         if let note, note.sharing === self {
@@ -78,7 +106,7 @@ final class SharedEditor {
 }
 
 func startSharing(_ file:URL) {
-    docs.openDocument(withContentsOf:file,display:true) { document,_,error in
+    docs.openDocument(withContentsOf:file,display:true) { document,alreadyOpen,error in
         guard let note = document as? Note, error == nil else {
             fputs("Cannot open shared text document\n",stderr)
             exit(1)
@@ -87,13 +115,30 @@ func startSharing(_ file:URL) {
         DispatchQueue.global(qos:.userInitiated).async {
             MCPServer(session:session).serve()
             DispatchQueue.main.async {
-                session.stop()
-                // Never close another document or discard a user's edits on EOF.
-                if session.untouched, docs.documents.count == 1, docs.documents.first === note, !note.isDocumentEdited {
-                    note.close()
-                    NSApp.terminate(nil)
+                if let owned = session.disconnect(documents:docs.documents,openedHere:!alreadyOpen) {
+                    owned.close()
                 }
+                if docs.documents.isEmpty {
+                    NSApp.terminate(nil)
+                    return
+                }
+                // A live editor may outlast the client. Release its pipes now;
+                // do not leave closed descriptor numbers available for reuse.
+                let reason = session.preserved?.rawValue ?? "remainingWindows"
+                fputs("MCP disconnected; preserving editor state: \(reason).\n",stderr)
+                detachTransport()
             }
         }
     }
+}
+
+func detachTransport() {
+    fflush(stdout)
+    fflush(stderr)
+    let fd = open("/dev/null",O_RDWR)
+    guard fd >= 0 else { return }
+    for stream in [STDIN_FILENO,STDOUT_FILENO,STDERR_FILENO] where fd != stream {
+        _ = dup2(fd,stream)
+    }
+    if fd > STDERR_FILENO { close(fd) }
 }

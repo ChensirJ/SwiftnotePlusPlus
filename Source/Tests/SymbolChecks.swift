@@ -38,6 +38,22 @@ func testSymbols() throws {
     for a:Object in [["offset":1801],["length":0],["length":65537],["offset":true],["path":"other"]] {
         _ = try call("read_range",a,invalid:true)
     }
+    let cross = try call("search_text",["query":"🙂中文\r\nfunc"])
+    verify((cross["matches"] as! [[String:Int]]) == [["line":1,"column":1801,"offset":1800,"length":10]])
+    let first = try call("search_text",["query":"demo"])
+    verify((first["matches"] as! [Object]).count == 100 && first["revision"] as? String == "0")
+    let next = first["nextOffset"] as! Int
+    let final = try call("search_text",["query":"demo","offset":next,"revision":"0"])
+    let matches = final["matches"] as! [[String:Int]]
+    verify(matches.count == 5 && matches.first?["line"] == 102 && matches.first?["offset"] == next && final["nextOffset"] == nil)
+    for a:Object in [[:],["query":""],["query":"x","offset":1801],["query":"x","offset":true],
+                     ["query":"x","limit":101],["query":"x","limit":0],["query":"x","path":"other"],
+                     ["query":String(repeating:"🙂",count:2049)]] {
+        _ = try call("search_text",a,invalid:true)
+    }
+    let dense = try LineReader("aaaaa").search("aa",from:0,limit:1)
+    verify(dense["nextOffset"] as? Int == 2)
+    print("PASS MCP search_text exact UTF16 positions, multiline, 100+5 pagination, scope, bounds")
     let doc = Note()
     doc.makeWindowControllers()
     defer { doc.close() }

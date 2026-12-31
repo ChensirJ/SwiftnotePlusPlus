@@ -18,6 +18,8 @@ struct Workspace:Codable {
         let mode:Int
         let language:String
         let wrap:Bool
+        let smartHighlight:Bool?
+        let invisibles:Bool?
         let numbers:Bool
         let zoom:Int
         let page:Int
@@ -34,6 +36,8 @@ struct Workspace:Codable {
             mode = t.mode
             language = note.language.rawValue
             wrap = t.textContainer?.widthTracksTextView ?? true
+            smartHighlight = t.smartHighlight
+            invisibles = t.showInvisibles
             numbers = !note.gutter.isHidden
             zoom = Int(t.font?.pointSize ?? 15)
             page = note.pages?.current ?? 0
@@ -46,6 +50,8 @@ struct Workspace:Codable {
                   note.fileURL?.path == path, !t.hasMarkedText() else { return }
             if let pages = note.pages { try note.showPage(min(page,pages.count-1)) }
             note.language = Language(rawValue:language) ?? .automatic
+            t.smartHighlight = smartHighlight ?? true
+            t.showInvisibles = invisibles ?? false
             t.autoSuggest = autoSuggest ?? false
             if let indentation { t.indentation = indentation }
             note.switchMode(mode)

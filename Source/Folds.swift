@@ -1,6 +1,8 @@
 import Cocoa
 
 final class Folds:NSObject, NSLayoutManagerDelegate {
+    var scan:BlockOperation?
+    func cancelScan() { scan?.cancel(); scan = nil }
     var spans:[NSRange] = []
     func contains(_ i:Int) -> Bool {
         var a = 0, b = spans.count
@@ -33,6 +35,7 @@ final class Folds:NSObject, NSLayoutManagerDelegate {
 }
 extension Note {
     func displayFolds(_ ranges:[NSRange]) {
+        folds.cancelScan()
         let lm = editor.layoutManager!
         let previous = folds.spans
         folds.spans = ranges
@@ -54,7 +57,7 @@ extension Note {
             switch s.character(at:i) {
             case 32: width += 1
             case 9: width += editor.indentation.width-width%editor.indentation.width
-            case 10,13,8232,8233: return nil
+            case 10,13,133,8232,8233: return nil
             default: return width
             }
         }
@@ -67,6 +70,7 @@ extension Note {
         return false
     }
     @objc func expandFolds(_ sender:Any?) {
+        folds.cancelScan()
         if !folds.spans.isEmpty { displayFolds([]) }
     }
     func revealSelection() {

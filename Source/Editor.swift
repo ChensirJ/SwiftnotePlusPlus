@@ -8,6 +8,7 @@ final class Editor: NSTextView {
         clearSuggestions()
         return super.resignFirstResponder()
     }
+    var showInvisibles = false { didSet { needsDisplay = true } }
     var indentation = Indentation()
     let tape = MacroTape()
     override func doCommand(by selector:Selector) {
@@ -21,6 +22,7 @@ final class Editor: NSTextView {
         super.doCommand(by:selector)
     }
     func nativeKey(_ event:NSEvent) {
+        if event.characters == ">", event.modifierFlags.intersection([.control,.option,.command]).isEmpty, closeTypedTag() { return }
         guard tape.recording != nil else {
             let revision = (delegate as? Note)?.revision
             super.keyDown(with:event)
@@ -32,7 +34,8 @@ final class Editor: NSTextView {
         super.keyDown(with:event)
     }
     var transforming = false
-    var multi:[NSRange] = []
+    var columnMode = false
+    var multi:[NSRange] = [] { didSet { if multi.isEmpty { columnMode = false } } }
     override func insertText(_ value:Any,replacementRange range:NSRange) {
         if !multi.isEmpty, !hasMarkedText(), range.location == NSNotFound || range == selectedRange() {
             if let string = value as? String { multiEdit(string); return }
@@ -56,12 +59,16 @@ final class Editor: NSTextView {
         if multi.isEmpty { super.deleteForward(sender) } else { multiEdit("",delete:1) }
     }
     override func paste(_ sender:Any?) {
-        if !multi.isEmpty, let value = NSPasteboard.general.string(forType:.string) { multiEdit(value); return }
+        if !multi.isEmpty, let value = NSPasteboard.general.string(forType:.string) {
+            if columnMode { pasteColumn(value) } else { multiEdit(value) }
+            return
+        }
         super.paste(sender)
     }
     override func copy(_ sender:Any?) {
         guard !multi.isEmpty else { return super.copy(sender) }
-        let parts = multi.filter { $0.length > 0 }.sorted { $0.location < $1.location }.map { backing.substring(with:$0) }
+        guard multi.contains(where:{ $0.length > 0 }) else { return }
+        let parts = multi.filter { columnMode || $0.length > 0 }.sorted { $0.location < $1.location }.map { backing.substring(with:$0) }
         if !parts.isEmpty {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(parts.joined(separator:ending.text),forType:.string)
@@ -72,10 +79,13 @@ final class Editor: NSTextView {
         copy(sender)
         multiEdit("")
     }
+    var smartHighlight = true
+    var occurrences:[NSRange] = [] { didSet { needsDisplay = true } }
     var matches:[NSRange] = [] { didSet { needsDisplay = true } }
     override func drawBackground(in rect:NSRect) {
         super.drawBackground(in:rect)
         drawMatches(rect)
+        drawInvisibles(rect)
         drawExtraSelections(in:rect)
     }
     var mode = 0 {
@@ -164,7 +174,10 @@ final class Editor: NSTextView {
         clearSuggestions()
         if mode == 0 && event.modifierFlags.contains(.option) && !hasMarkedText() {
             window?.makeFirstResponder(self)
-            addClick(characterIndexForInsertion(at:convert(event.locationInWindow,from:nil)))
+            let head = characterIndexForInsertion(at:convert(event.locationInWindow,from:nil))
+            if event.modifierFlags.contains(.shift) {
+                selectRectangle(from:selectedRange().location,to:head)
+            } else { addClick(head) }
             return
         }
         endMulti()
@@ -262,39 +275,62 @@ extension Editor {
     func commandPrompt() { prompt(true) }
     private func prompt(_ vim:Bool) {
         let alert = NSAlert()
-        alert.messageText = vim ? ui("Vim · :w   :q   :wq   :行号","Vim · :w   :q   :wq   :line") : ui("跳转到行","Go to Line")
+        alert.messageText = vim ? ui("Vim · :w   :q   :wq   :行号","Vim · :w   :q   :wq   :line") : ui("跳转到位置","Go to Location")
         let field = NSTextField(frame:NSRect(x:0,y:0,width:280,height:25))
+        if vim { field.placeholderString = ":set nu nowrap ai et sw=4 ft=swift" }
+        if !vim { field.placeholderString = "42   42:7   +5   -3   #120:8" }
+        alert.informativeText = ui("行:列 从 1 开始；#偏移:长度 从 0 开始（UTF-16）。分页时仅限当前区块。","Line:column starts at 1. #offset:length starts at 0 (UTF-16). In paged mode, positions are local to this block.")
+        if vim {
+            field.placeholderString = self.vim.anchor == nil ? ":%s/old/new/gi" : "s/old/new/g"
+            alert.informativeText = self.vim.anchor == nil
+                ? ui("替换：:s/旧/新/g（当前行）或 :%s/旧/新/g（全文）","Replace: :s/old/new/g on this line or :%s/old/new/g throughout.")
+                : ui("使用 s/旧/新/g 替换选区所在行。","Use s/old/new/g to replace on selected lines.")
+        }
         alert.accessoryView = field
         alert.addButton(withTitle:ui("执行","Run"))
         alert.addButton(withTitle:ui("取消","Cancel"))
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn,
               let doc = window?.windowController?.document as? Note else { return }
-        let value = field.stringValue
+        executePrompt(field.stringValue,vim:vim,doc:doc)
+    }
+
+    func executePrompt(_ input:String,vim:Bool,doc:Note) {
+        var value = input.trimmingCharacters(in:.whitespacesAndNewlines)
+        if vim && value.first == ":" {
+            value = String(value.dropFirst()).trimmingCharacters(in:.whitespaces)
+        }
         if vim {
+            if let match = Substitute.head.firstMatch(in:value,range:NSRange(location:0,length:value.utf16.count)) {
+                let visual = self.vim.anchor != nil && match.range(at:1).location == NSNotFound
+                substitute(visual ? "'<,'>"+value : value,doc:doc)
+                return
+            }
+            let name = value.prefix(while:{ !$0.isWhitespace })
+            if name == "delmarks" || name == "delmarks!" {
+                if !self.vim.deleteMarks(value) { NSSound.beep() }
+                return
+            }
+            if name == "set" || name == "setlocal" || name == "se" {
+                if !doc.setVimOptions(value.dropFirst(name.count)) { NSSound.beep() }
+                return
+            }
+            if value.contains("sort") { vimSort(value,doc:doc); return }
             switch value {
+            case "Commands": doc.showPalette(nil); return
             case "w": return doc.save(nil)
             case "q": return window?.performClose(nil) ?? ()
             case "wq","x":
                 doc.writeQuit()
                 return
-            case "set number","set nu": if doc.gutter.isHidden { doc.toggleNumbers(nil) }; return
-            case "set nonumber","set nonu": if !doc.gutter.isHidden { doc.toggleNumbers(nil) }; return
-            case "set wrap": if textContainer?.widthTracksTextView == false { doc.toggleWrap(nil) }; return
-            case "set nowrap": if textContainer?.widthTracksTextView == true { doc.toggleWrap(nil) }; return
-            case "sort": runRows(.asc); return
-            case "sort!": runRows(.desc); return
-            case "sort i": runRows(.folded); return
-            case "sort! i": runRows(.foldedDesc); return
+            case "noh","nohlsearch": doc.clearSearchMarks(nil); return
             case "undo": undoManager?.undo(); return
             case "redo": undoManager?.redo(); return
             case "$": cursor(row(at:backing.length).start); return
             default: break
             }
         }
-        guard let n = Int(value), n > 0, let start = doc.offset(line:n) else { NSSound.beep(); return }
-        setSelectedRange(NSRange(location:start,length:0))
-        scrollRangeToVisible(selectedRange())
+        if !doc.navigateLocation(value) { NSSound.beep() }
     }
 }
 

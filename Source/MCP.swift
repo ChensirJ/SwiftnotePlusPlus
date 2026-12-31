@@ -28,6 +28,27 @@ final class LineReader {
 
     init(_ source:String) { text = source as NSString }
 
+    // Search the immutable snapshot directly, not the clipped read_lines preview.
+    // Look ahead by one hit so the continuation never points at an empty page.
+    func search(_ query:String,from offset:Int,limit:Int) throws -> Object {
+        guard !query.isEmpty, query.utf16.count <= 4096,
+              offset >= 0, offset <= text.length, (1...100).contains(limit),
+              offset == text.length || !(0xDC00...0xDFFF).contains(text.character(at:offset))
+        else { throw MCPError.invalid }
+        var cursor = offset
+        var hits = [[String:Int]]()
+        hits.reserveCapacity(limit)
+        while cursor < text.length {
+            let match = text.range(of:query,options:.literal,range:NSRange(location:cursor,length:text.length-cursor))
+            guard match.location != NSNotFound, match.length > 0 else { break }
+            if hits.count == limit { return ["matches":hits,"nextOffset":match.location] }
+            let (line,column) = map.position(text,at:match.location)
+            hits.append(["line":line,"column":column,"offset":match.location,"length":match.length])
+            cursor = NSMaxRange(match)
+        }
+        return ["matches":hits]
+    }
+
     func read(start:Int, query:String) -> String {
         guard var cursor = map.offset(text,line:start) else { return "" }
         var found = [String]()
@@ -72,7 +93,16 @@ final class MCPServer {
         var list = [tool("read_lines","Read up to 100 numbered lines from the shared document. Optional literal query and 1-based start. Lines truncated at 512 characters or 1024 UTF-16 units.",["start":["type":"integer","minimum":1] as Object,"query":string])]
         let positive:Object = ["type":"integer","minimum":1]
         let version = " Optional revision string rejects stale reads."
+        list.append(tool("document_info","JSON: revision, totalUTF16, lineCount (including empty final line), endsWithNewline and mode. No path or text."+version,["revision":string]))
+        list.append(tool("resolve_position","JSON: convert 1-based line and UTF-16 column (default 1) to zero-based offset and lineOffset; lineLength excludes endingLength. Rejects split surrogate pairs and columns beyond end of line."+version,["line":positive,"column":positive,"revision":string],["line"]))
         list.append(tool("document_symbols","JSON: declaration names, kind, 1-based line/column and 0-based UTF-16 offset/length. Up to 100; continue with nextStart. Filter by name (case insensitive)."+version,["start":positive,"query":string,"revision":string]))
+        list.append(tool("search_text","Case-sensitive literal search in this document, including multiline text. JSON non-overlapping matches: 1-based line and UTF-16 column, zero-based UTF-16 offset and length. Query: 1–4096 UTF-16 units. Continue with nextOffset as offset and the same query + revision. Read context with read_range."+version,[
+            "query":["type":"string","minLength":1,"maxLength":4096] as Object,
+            "offset":["type":"integer","minimum":0] as Object,
+            "limit":["type":"integer","minimum":1,"maximum":100] as Object,
+            "revision":string],["query"]))
+        let radius:Object = ["type":"integer","minimum":0,"maximum":50,"default":3]
+        list.append(tool("read_context","JSON: original text around a search or symbol offset. Zero-based UTF-16 offset required. before/after count neighboring lines, 0–50 each, default 3. Includes line endings. line/column identify the anchor; startLine/startColumn identify the returned text (1-based). Up to 65536 UTF-16 units; clippedBefore/After flag partial windows."+version,["offset":["type":"integer","minimum":0] as Object,"before":radius,"after":radius,"revision":string],["offset"]))
         list.append(tool("read_range","JSON: exact unnumbered text starting at zero-based UTF-16 offset. Default 4096, max 65536 units. Continue at nextOffset; never split surrogate pairs."+version,["offset":["type":"integer","minimum":0] as Object,"length":["type":"integer","minimum":1,"maximum":65536] as Object,"revision":string]))
         if live != nil {
             list.append(tool("get_selection","Return JSON with the current nonempty selection and a one-use token. Changing the selection invalidates it.",[:]))
@@ -91,14 +121,18 @@ final class MCPServer {
               params["arguments"] == nil || params["arguments"] is Object else { throw MCPError.invalid }
         let args = params["arguments"] as? Object ?? [:]
         switch name {
-        case "read_lines","document_symbols","read_range":
+        case "document_info","resolve_position","read_lines","document_symbols","read_range","search_text","read_context":
             func integer(_ key:String,_ fallback:Int,_ min:Int,_ max:Int) throws -> Int {
                 guard let raw = args[key] else { return fallback }
                 guard let n = raw as? Int, n >= min, n <= max,
                       CFGetTypeID(raw as CFTypeRef) != CFBooleanGetTypeID() else { throw MCPError.invalid }
                 return n
             }
-            let allowed:Set<String> = name == "read_range" ? ["offset","length","revision"] :
+            let allowed:Set<String> = name == "document_info" ? ["revision"] :
+                name == "resolve_position" ? ["line","column","revision"] :
+                name == "search_text" ? ["query","offset","limit","revision"] :
+                name == "read_context" ? ["offset","before","after","revision"] :
+                name == "read_range" ? ["offset","length","revision"] :
                 name == "read_lines" ? ["start","query"] : ["start","query","revision"]
             guard Set(args.keys).isSubset(of:allowed),
                   args["query"] == nil || args["query"] is String,
@@ -121,7 +155,23 @@ final class MCPServer {
             if name == "read_lines" {
                 result = reader.read(start:start,query:query)
             } else {
-                if name == "read_range" {
+                if name == "document_info" {
+                    let (line,column) = reader.map.position(s,at:s.length)
+                    response["lineCount"] = line
+                    response["endsWithNewline"] = s.length > 0 && column == 1
+                    response["mode"] = live == nil ? "snapshot" : "editor"
+                } else if name == "resolve_position" {
+                    let location = try reader.resolve(line:integer("line",0,1,Int(Int32.max)),
+                                                      column:integer("column",1,1,Int(Int32.max)))
+                    response.merge(location) { current,_ in current }
+                } else if name == "search_text" {
+                    let page = try reader.search(query,from:integer("offset",0,0,s.length),limit:integer("limit",100,1,100))
+                    response.merge(page) { current,_ in current }
+                } else if name == "read_context" {
+                    let window = try reader.context(at:integer("offset",-1,0,s.length),
+                        before:integer("before",3,0,50),after:integer("after",3,0,50))
+                    response.merge(window) { current,_ in current }
+                } else if name == "read_range" {
                     let offset = try integer("offset",0,0,s.length)
                     let length = try integer("length",4096,1,65536)
                     func low(_ i:Int) -> Bool { i < s.length && (0xDC00...0xDFFF).contains(s.character(at:i)) }
@@ -177,7 +227,7 @@ final class MCPServer {
         switch method {
         case "initialize":
             initialized = true
-            return success(["protocolVersion":"2025-06-18","capabilities":["tools":Object()],"serverInfo":["name":"Swiftnote++","version":"0.18"]])
+            return success(["protocolVersion":"2025-06-18","capabilities":["tools":Object()],"serverInfo":["name":"Swiftnote++","version":"0.20.0"]])
         case "ping": return success([:])
         default: break
         }

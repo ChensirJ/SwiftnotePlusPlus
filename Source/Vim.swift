@@ -2,6 +2,7 @@ import Cocoa
 
 final class VimState {
     var insert = false
+    var marks:[String:Int] = [:]
     var anchor:Int?
     var head = 0
     var linewise = false
@@ -10,15 +11,22 @@ final class VimState {
     var pending = ""
     var count = 0
     var outer = 0
-    var register:(text:String,linewise:Bool)?
+    static let clipBudget = 8 * 1024 * 1024
+    var register:Clip?
+    var selectedRegister:String?
+    var clips:[String:Clip] = [:]
+    var clipOrder:[String] = []
+    var clipUnits = 0
     var label:String {
         if insert { return "INSERT" }
         let base = anchor == nil ? "NORMAL" : linewise ? "V-LINE" : "VISUAL"
-        let digits = (outer == 0 ? "" : String(outer))+pending+(count == 0 ? "" : String(count))
+        let prefix = selectedRegister.map { "\"" + $0 } ?? ""
+        let digits = prefix + (outer == 0 ? "" : String(outer))+pending+(count == 0 ? "" : String(count))
         if let argument { return base+" · "+digits+argument }
         return digits.isEmpty ? base : "\(base) · \(digits)"
     }
     func reset() {
+        selectedRegister = nil
         insert = false
         anchor = nil
         linewise = false
@@ -70,6 +78,7 @@ extension Editor {
         let line = row(at:p)
         var q = p
         switch key {
+        case "{","}": return paragraphBoundary(p,backward:key == "{",count:count)
         case "h","l":
             for _ in 0..<count {
                 if key == "h" && q > line.start { q = previous(q) }
@@ -108,26 +117,35 @@ extension Editor {
     private func operate(_ op:String,_ selection:NSRange,lines:Bool,origin:Int) {
         let s = backing
         guard selection.location <= s.length, selection.length <= s.length-selection.location else { return }
-        let text = s.substring(with:selection)
+        if ["gu","gU","g~"].contains(op) {
+            convertCase(op == "gu" ? .lower : op == "gU" ? .upper : .swap,selection,landing:.start)
+            return
+        }
+        let name = vim.selectedRegister
+        let text = name == "_" ? "" : s.substring(with:selection)
+        let terminated = lines && selection.length > 0 && [10,13,133,8232,8233].contains(s.character(at:NSMaxRange(selection)-1))
         vim.reset()
         if op == ">" || op == "<" {
             indent(selection,reverse:op == "<")
             return
         }
-        if !text.isEmpty || lines { vim.register = (text,lines) }
+        if (selection.length > 0 || lines) && !vim.saveClip((text,lines),operation:op,name:name,ending:ending.text) {
+            (delegate as? Note)?.statusMessage(ui("寄存器容量不足，未编辑","Register too large. No edit applied."))
+            return
+        }
         if op == "y" { cursor(origin); return }
         var removal = selection
         if lines && op == "d" && NSMaxRange(selection) == s.length &&
-            selection.location > 0 && text.last?.isNewline != true {
+            selection.location > 0 && !terminated {
             removal = span(previous(selection.location),s.length)
         }
-        let replacement = lines && op == "c" && text.last?.isNewline == true ? ending.text : ""
+        let replacement = lines && op == "c" && terminated ? ending.text : ""
         if removal.length > 0 { replace(removal,with:replacement,caret:removal.location) }
         if op == "c" { vim.insert = true }
     }
 
     private func put(before:Bool,count:Int,position:Int) {
-        guard let register = vim.register else { NSSound.beep(); return }
+        guard let register = vim.clip(vim.selectedRegister) else { NSSound.beep(); return }
         var value = register.text
         guard count == 1 || value.utf16.count+2 <= 16*1024*1024/count else { NSSound.beep(); return }
         let line = row(at:position)
@@ -158,6 +176,37 @@ extension Editor {
         let isVisual = v.anchor != nil
         let n = min(99999,max(1,v.outer)*max(1,v.count))
         if vimTape(key,count:n) { return }
+        if v.argument == "\"" {
+            v.argument = nil
+            guard VimState.validRegister(key) else { v.reset(); NSSound.beep(); return }
+            v.selectedRegister = key
+            return
+        }
+        if key == "\"" && v.pending.isEmpty && v.argument == nil {
+            v.argument = key
+            return
+        }
+        defer {
+            if v.pending.isEmpty && v.argument == nil && v.count == 0 { v.selectedRegister = nil }
+        }
+        if v.argument == nil && ["u","U","~"].contains(key) {
+            if isVisual && (v.pending.isEmpty || v.pending == "g") {
+                operate("g"+key,selected,lines:v.linewise,origin:p)
+                return
+            }
+            if v.pending == "g" {
+                v.pending += key; v.outer = v.count; v.count = 0
+                return
+            }
+            if v.pending.isEmpty && key == "~" {
+                v.reset()
+                let limit = row(at:p).content
+                var end = p
+                for _ in 0..<n { if end >= limit { break }; end = next(end) }
+                convertCase(.swap,span(p,end),landing:.normal)
+                return
+            }
+        }
         if v.pending == "g" && key == "c" {
             if isVisual { v.reset(); toggleLineComment(nil) } else { v.pending = "gc" }
             return
@@ -173,8 +222,32 @@ extension Editor {
         if let prefix = v.argument {
             let op = v.pending
             v.argument = nil; v.pending = ""; v.count = 0; v.outer = 0
+            if prefix == "m" || prefix == "'" || prefix == "`" {
+                if prefix == "m" {
+                    if VimState.localMark(key) { v.marks[key] = p }
+                    else { NSSound.beep() }
+                    return
+                }
+                let name = (key == "'" || key == "`") ? "'" : key
+                guard let target = v.marks[name], target <= backing.length else {
+                    if tape.playing { tape.error = true } else { NSSound.beep() }
+                    return
+                }
+                let linewise = prefix == "'"
+                let q = linewise ? nonblank(row(at:target)) : target
+                if isVisual { visual(q) }
+                else if op.isEmpty {
+                    v.marks["'"] = p
+                    cursor(q)
+                } else {
+                    let area = linewise ? span(row(at:min(p,q)).start,row(at:max(p,q)).end) : span(p,q)
+                    if area.length > 0 { operate(op,area,lines:linewise,origin:p) }
+                }
+                return
+            }
             if prefix == "z" {
                 guard let doc = delegate as? Note else { return }
+                if key == "M" { doc.foldAll(); return }
                 if key == "R" { doc.expandFolds(nil); return }
                 let header = row(at:p).content
                 let folded = doc.folds.contains(header)
@@ -187,12 +260,12 @@ extension Editor {
             if prefix == "i" || prefix == "a" {
                 guard let r = textObject(at:p,key:key,around:prefix == "a",count:n) else { return }
                 if isVisual {
-                    v.linewise = false; v.anchor = r.location
+                    v.linewise = key == "p"; v.anchor = r.location
                     v.head = r.length > 0 ? previous(NSMaxRange(r)) : r.location
                     setSelectedRange(r); scrollRangeToVisible(r)
                 } else {
                     if r.length == 0 && op == "c" { cursor(r.location) }
-                    operate(op,r,lines:false,origin:p)
+                    operate(op,r,lines:key == "p",origin:p)
                 }
             } else if prefix == "r" {
                 guard key.count == 1, key.first?.isNewline == false,
@@ -209,8 +282,12 @@ extension Editor {
             }
             return
         }
+        if (key == "m" && v.pending.isEmpty) || (["'","`"].contains(key) && ["","d","c","y",">","<","gu","gU","g~"].contains(v.pending)) {
+            v.argument = key
+            return
+        }
         if (key == "z" && v.pending.isEmpty) || ["f","F","t","T"].contains(key) || (key == "r" && v.pending.isEmpty && !isVisual) ||
-            (["i","a"].contains(key) && (isVisual || ["c","d","y"].contains(v.pending))) {
+            (["i","a"].contains(key) && (isVisual || ["c","d","y","gu","gU","g~"].contains(v.pending))) {
             if !v.pending.hasSuffix("g") { v.argument = key }
             return
         }
@@ -219,7 +296,12 @@ extension Editor {
             v.pending = ""; v.outer = 0; v.count = 0
             guard !op.hasSuffix("g") else { return }
             if key == "%" {
-                guard let q = matching(p,scanLine:true) else { return }
+                let markup = markupPair(p)
+                if !op.isEmpty, let area = markup?.area {
+                    operate(op,area,lines:false,origin:p)
+                    return
+                }
+                guard let q = markup?.target ?? matching(p,scanLine:true) else { return }
                 if isVisual { visual(q) }
                 else if op.isEmpty { cursor(q) }
                 else { operate(op,span(min(p,q),next(max(p,q))),lines:false,origin:p) }
@@ -251,7 +333,7 @@ extension Editor {
             operate(key == "x" ? "d" : key,selected,lines:v.linewise,origin:selected.location)
             return
         }
-        if !op.isEmpty && op == motion {
+        if !op.isEmpty && (op == motion || (["gu","gU","g~"].contains(op) && op == "g"+motion)) {
             let last = row(at:vertical(p,by:n-1))
             operate(op,span(line.start,last.end),lines:true,origin:p)
             return
@@ -286,7 +368,10 @@ extension Editor {
             visual(p)
             return
         }
-        if isVisual { return }
+        if isVisual {
+            if key == ":" && !tape.playing { commandPrompt() }
+            return
+        }
         switch key {
         case "i": v.insert = true
         case "a": cursor(min(line.content,next(p))); v.insert = true
@@ -337,6 +422,11 @@ extension Editor {
         else { operate(op,forward ? span(p,next(q)) : span(q,p),lines:false,origin:p) }
     }
     private func textObject(at p:Int,key:String,around:Bool,count:Int) -> NSRange? {
+        if key == "p" { return paragraphObject(p,around:around,count:count) }
+        if key == "t" {
+            guard let tag = markupPair(p,depth:count) else { return nil }
+            return around ? tag.area : tag.inner
+        }
         if key == "w" || key == "W" {
             let line = row(at:p), wide = key == "W"
             guard p < line.content else { return nil }
