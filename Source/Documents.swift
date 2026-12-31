@@ -4,6 +4,11 @@ import Cocoa
 /// Route explicit file opens to our text decoder without claiming all data
 /// types system-wide in Launch Services.
 final class Documents: NSDocumentController {
+    let closedFiles = ClosedFiles()
+    override func clearRecentDocuments(_ sender:Any?) {
+        closedFiles.clear()
+        super.clearRecentDocuments(sender)
+    }
     override func noteNewRecentDocumentURL(_ url:URL) {
         if !liveMode { super.noteNewRecentDocumentURL(url) }
     }
@@ -50,7 +55,8 @@ extension Documents:NSMenuDelegate {
         }
         if files.isEmpty {
             menu.addItem(withTitle:ui("没有最近使用的文件","No Recent Files"),action:nil,keyEquivalent:"").isEnabled = false
-        } else {
+        }
+        if !files.isEmpty || closedFiles.count > 0 {
             menu.addItem(.separator())
             _ = menu.bind(ui("清除菜单","Clear Menu"),"clearRecentDocuments:","",self)
         }

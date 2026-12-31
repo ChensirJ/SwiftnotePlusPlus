@@ -110,6 +110,7 @@ _ = file.bind(ui("新建","New"),"newDocument:","n",docs)
 _ = file.bind(ui("打开…","Open…"),"selectFiles:","o",docs)
 file.bind(ui("打开文件夹…","Open Folder…"),"chooseFolder:","o").keyEquivalentModifierMask = [.command,.option]
 if !liveMode {
+    _ = file.bind(ui("重新打开上次关闭的文件","Reopen Last Closed File"),"reopenClosed:","T",docs.closedFiles)
     let title = ui("打开最近使用","Open Recent")
     let recent = NSMenu(title:title)
     recent.delegate = docs

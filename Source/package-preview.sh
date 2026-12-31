@@ -8,7 +8,7 @@ cmp Source/Info.plist "$plist"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
 build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
 [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ && "$build" =~ ^[0-9]+$ ]]
-tag="$version"
+tag="$version-dev.$build"
 for doc in README.md README.zh-CN.md Source/MCP.swift; do grep -Fq "$tag" "$doc"; done
 arch=$(lipo -archs "$app/Contents/MacOS/Swiftnote++")
 [[ "$arch" == arm64 ]]
@@ -19,6 +19,7 @@ grep -q "^PASS CENTERED " verification.txt
 grep -q "^PASS CODEC " verification.txt
 grep -q "^PASS STATS " verification.txt
 grep -q "^PASS PATHS " verification.txt
+grep -q "^PASS REOPEN " verification.txt
 grep -q "^PASS FAST COUNTS " verification.txt
 grep -q "^PASS NAMED " verification.txt
 grep -q "^PASS RANGE SORT " verification.txt

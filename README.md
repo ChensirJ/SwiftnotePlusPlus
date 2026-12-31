@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.20.0</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.51</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -269,3 +269,9 @@ Paste a copied location into **⌘L** in the same document to jump back. The suf
 ## License
 
 This project is licensed under the [MIT + No Capture License (MITNC-1.1)](LICENSE) (`SPDX-License-Identifier: LicenseRef-MITNC-1.1`), a source-available license (not OSI open source).
+
+## Reopen a closed file
+
+Press **⇧⌘T** or choose **File → Reopen Last Closed File**. This development build remembers up to 20 distinct local file paths in memory. Entries are used newest first; missing files and files already open are skipped. For a saved document whose modification date has not changed, the editor can restore its selection, bookmarks, keymap and view settings. If the date has changed, the current disk version opens without the old position.
+
+This is not an undo history or a backup. Unsaved text is never stored. Untitled documents and MCP sharing sessions are excluded. **File → Open Recent → Clear Menu** also clears the reopen stack. Quitting clears it independently of session restoration.

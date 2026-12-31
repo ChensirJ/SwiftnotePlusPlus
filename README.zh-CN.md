@@ -4,7 +4,7 @@
   <p>为代码、笔记和大文本文件打造的原生 Mac 编辑器。</p>
   <p><a href="README.md">English</a> · <b>简体中文</b></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">下载最新版本</a> · <a href="#keys">快捷键</a> · <a href="#mcp">MCP</a> · <a href="#build">构建与测试</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.20.0</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.51</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -269,3 +269,9 @@ Emacs 模式按 **⌥X**（M-x），Vim 普通模式输入 **:Commands** 后回�
 ## 许可证
 
 本项目采用 [MIT + No Capture License (MITNC-1.1)](LICENSE)（`SPDX-License-Identifier: LicenseRef-MITNC-1.1`），属于源码可用协议（非 OSI 开源协议）。
+
+## 重新打开关闭的文件
+
+按 **⇧⌘T**，或选择「文件 → 重新打开上次关闭的文件」。本开发版在内存中记录最近关闭的 20 个不同本地文件路径，按关闭时间从新到旧恢复，跳过已删除或已经打开的文件。对于已保存且修改时间未变的文档，可恢复选区、书签、键位和视图设置。修改时间变化时，打开磁盘上的最新内容，不套用旧位置。
+
+此功能不是备份，不记录未保存的正文。未命名文档和 MCP 共享会话不加入历史。「文件 → 打开最近使用 → 清除菜单」也会清空关闭记录。退出应用时自动清空，与会话恢复独立。

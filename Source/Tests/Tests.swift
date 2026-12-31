@@ -6,6 +6,7 @@ func testEditor() throws {
     testSyntax()
     try testOpenTypes()
     try testRecentMenu()
+    try testReopen()
     testFileLocations()
     try testSwitcher()
     try testPrinting()

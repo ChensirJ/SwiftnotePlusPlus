@@ -17,7 +17,7 @@ import Cocoa
     var counting = false
     var sharing: SharedEditor?
     @objc func stopSharing(_ sender: Any?) { sharing?.stop() }
-    override func close() { reader?.cancel(); reader = nil; folds.cancelScan(); sharing?.stop(); super.close() }
+    override func close() { docs.closedFiles.remember(self); reader?.cancel(); reader = nil; folds.cancelScan(); sharing?.stop(); super.close() }
     let gutter = Gutter(frame:NSRect(x:0,y:30,width:68,height:650))
     private let status = NSTextField(labelWithString:"")
     private var task: DispatchWorkItem?
