@@ -318,6 +318,10 @@ extension Editor {
             if value.contains("sort") { vimSort(value,doc:doc); return }
             switch value {
             case "Commands": doc.showPalette(nil); return
+            case "wa","wall":
+                guard !tape.playing else { tape.error = true; return }
+                docs.saveAll.saveChangedDocuments(nil)
+                return
             case "w": return doc.save(nil)
             case "q": return window?.performClose(nil) ?? ()
             case "wq","x":

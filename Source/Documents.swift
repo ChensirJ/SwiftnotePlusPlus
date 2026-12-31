@@ -5,6 +5,7 @@ import Cocoa
 /// types system-wide in Launch Services.
 final class Documents: NSDocumentController {
     let closedFiles = ClosedFiles()
+    let saveAll = SaveAll()
     override func clearRecentDocuments(_ sender:Any?) {
         closedFiles.clear()
         super.clearRecentDocuments(sender)

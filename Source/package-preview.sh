@@ -20,6 +20,7 @@ grep -q "^PASS CODEC " verification.txt
 grep -q "^PASS STATS " verification.txt
 grep -q "^PASS PATHS " verification.txt
 grep -q "^PASS REOPEN " verification.txt
+grep -q "^PASS SAVE ALL " verification.txt
 grep -q "^PASS FAST COUNTS " verification.txt
 grep -q "^PASS NAMED " verification.txt
 grep -q "^PASS RANGE SORT " verification.txt

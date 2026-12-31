@@ -153,3 +153,5 @@ Use one of **n**, **f**, **i** or none. **u** removes adjacent duplicate lines a
 **⌥⌘C** Copy File Path / 复制完整路径 · **⌥⌘R** Reveal in Finder / 在 Finder 中显示 · **⌘L** Go to Location / 跳转到位置
 
 **⇧⌘T** · Reopen Last Closed File / 重新打开上次关闭的文件
+
+**⌥⇧⌘S** · Vim **:wa** / **:wall** · Emacs **M-x save-all-buffers** · Save All / 全部保存

@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.51</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.52</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -275,3 +275,9 @@ This project is licensed under the [MIT + No Capture License (MITNC-1.1)](LICENS
 Press **⇧⌘T** or choose **File → Reopen Last Closed File**. This development build remembers up to 20 distinct local file paths in memory. Entries are used newest first; missing files and files already open are skipped. For a saved document whose modification date has not changed, the editor can restore its selection, bookmarks, keymap and view settings. If the date has changed, the current disk version opens without the old position.
 
 This is not an undo history or a backup. Unsaved text is never stored. Untitled documents and MCP sharing sessions are excluded. **File → Open Recent → Clear Menu** also clears the reopen stack. Quitting clears it independently of session restoration.
+
+## Save all modified documents
+
+Use **File → Save All** (**⌥⇧⌘S**), Vim **:wa** or **:wall**, or search for **save-all-buffers** with ⌘K or Emacs M-x. macOS asks where to save untitled documents. Each document saves independently, so cancelling a dialog does not undo earlier saves. Unchanged files are skipped.
+
+Save All is unavailable during session restoration, in an MCP editor process, or while a document is shared. Finish any active input composition, sheet or running edit in a changed document before trying again.
