@@ -7,6 +7,7 @@ func testEditor() throws {
     testBookmarkEditing()
     testMap()
     testSyntax()
+    testScriptLiterals()
     try testOpenTypes()
     try testRecentMenu()
     try testReopen()

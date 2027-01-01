@@ -104,6 +104,8 @@ Select a whole identifier for visible matches, or toggle whitespace markers with
 
 The editor highlights Swift, Python, JavaScript/TypeScript, C/C++, JSON, shell, SQL, Java, Kotlin, Rust, Go, Lua, Ruby, Vimscript and Emacs Lisp. The keymaps implement selected editing commands, not full Vim or Emacs runtimes. Configuration scripts are not executed.
 
+Syntax highlighting is independent of the editing mode. For example, open `init.el` with macOS shortcuts or use Emacs bindings in `.vimrc`. Emacs Lisp recognizes escaped character literals and radix numbers; Vimscript recognizes doubled quotes inside single-quoted strings and Vim9 declarations.
+
 ## Editing and search
 
 - **Search:** literal text, escaped newlines and tabs, or ICU regular expressions with captures such as `$1`. Folder searches accept globs like `*.swift;*.md`. The first 5,000 matches are listed. Bulk replacement is confined to one document or selection and requires confirmation.

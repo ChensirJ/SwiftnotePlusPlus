@@ -104,6 +104,8 @@ Swiftnote++ 是一款受 [Notepad++](https://github.com/notepad-plus-plus/notepa
 
 支持 Swift、Python、JavaScript/TypeScript、C/C++、JSON、Shell、SQL、Java、Kotlin、Rust、Go、Lua、Ruby、Vimscript 和 Emacs Lisp 着色。键位实现常用编辑命令，并非完整 Vim 或 Emacs 运行时，不执行配置脚本。
 
+语法高亮与键位模式相互独立。例如，可用 macOS 快捷键编辑 `init.el`，也可用 Emacs 键位编辑 `.vimrc`。Emacs Lisp 支持转义字符常量与多进制数字着色；Vimscript 可识别单引号字符串中的双写引号和 Vim9 声明。
+
 ## 编辑与查找
 
 - **搜索**：支持普通文本、换行和制表符转义、ICU 正则和 `$1` 等捕获替换。文件夹可用 `*.swift;*.md` 等通配符。列表最多显示 5,000 项。全部替换仅作用于当前文档或选区，需确认。

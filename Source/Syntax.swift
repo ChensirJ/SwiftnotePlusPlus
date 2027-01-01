@@ -12,7 +12,7 @@ enum Language: String, CaseIterable {
     static func detect(_ url: URL?) -> Language {
         guard let url else { return .common }
         switch url.lastPathComponent.lowercased() {
-        case ".vimrc","vimrc",".gvimrc","gvimrc": return .vim
+        case ".vimrc","vimrc",".gvimrc","gvimrc","_vimrc","_gvimrc",".exrc": return .vim
         case "gemfile","rakefile","podfile": return .ruby
         case ".emacs","_emacs": return .lisp
         case ".bashrc",".zshrc",".profile": return .shell
@@ -45,8 +45,8 @@ enum Language: String, CaseIterable {
     var keywords: String {
         switch self {
         case .automatic,.plain,.markdown: return ""
-        case .vim: return "vim9script let const var unlet set setlocal setglobal call echo echom echoerr function endfunction def enddef if elseif else endif for in endfor while endwhile try catch finally endtry throw return finish break continue execute source runtime autocmd augroup command map nmap imap vmap nnoremap inoremap vnoremap noremap silent normal syntax highlight colorscheme filetype plugin true false"
-        case .lisp: return "defun defvar defcustom defconst defmacro lambda let let* setq setq-local setf if when unless cond and or not progn prog1 while dolist dotimes interactive require provide load autoload add-hook use-package quote function nil t catch throw save-excursion with-current-buffer current-buffer message global-set-key kbd"
+        case .vim: return "vim9script import export final class endclass interface endinterface enum endenum extends implements abstract static public this super null let const var unlet set setlocal setglobal call echo echom echoerr function endfunction def enddef if elseif else endif for in endfor while endwhile try catch finally endtry throw return finish break continue execute source runtime autocmd augroup command map nmap imap vmap nnoremap inoremap vnoremap noremap silent normal syntax highlight colorscheme filetype plugin true false"
+        case .lisp: return "cl-defun cl-defmacro cl-defstruct cl-loop cl-letf defsubst defalias defgroup defface define-minor-mode define-derived-mode define-key setopt setq-default set-default pcase pcase-let pcase-let* if-let if-let* when-let when-let* condition-case unwind-protect save-restriction save-match-data with-temp-buffer with-eval-after-load with-output-to-string defun defvar defcustom defconst defmacro lambda let let* setq setq-local setf if when unless cond and or not progn prog1 while dolist dotimes interactive require provide load autoload add-hook use-package quote function nil t catch throw save-excursion with-current-buffer current-buffer message global-set-key kbd"
         case .swift: return "import struct actor class enum protocol extension associatedtype typealias func init deinit subscript var let static private fileprivate open public internal final override weak unowned mutating nonmutating inout guard if else switch case default for in while repeat break continue return defer throw throws rethrows try catch do as is nil true false async await some any self Self super where get set didSet willSet"
         case .python: return "and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield match case"
         case .js: return "import export from default function class extends implements interface enum type const let var if else for in of while do switch case return throw try catch finally break continue new typeof void delete this super true false null undefined async await yield as static readonly"
@@ -82,13 +82,24 @@ enum Language: String, CaseIterable {
         if self != .lisp && self != .json {
             strings += #"|'(?:\\.|[^'\\\n])*'"#
         }
+        var numbers = #"\b\d+(?:\.\d+)?\b"#
+        if self == .lisp {
+            // Consume character literals before their semicolon or quote can
+            // start a comment/string. No capture groups: color indices are fixed.
+            strings = #"(?<![\w*?:-])\?(?:\\[CMSAHs]-)*(?:\\(?:u[\da-fA-F]{4}|U[\da-fA-F]{8}|x[\da-fA-F]+|[0-7]{1,3}|[^\r\n])|[^\s\\])|"# + strings
+            numbers = #"(?<![\w*?:-])(?:#[xX][+-]?[\da-fA-F]+|#[oO][+-]?[0-7]+|#[bB][+-]?[01]+|[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![\w*?:-])"#
+        }
+        if self == .vim {
+            strings = #""(?:\\.|[^"\\\r\n])*"|'(?:''|[^'\r\n])*'"#
+            numbers = #"\b(?:0[xX][\da-fA-F]+|0[bB][01]+|0[oO][0-7]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\b"#
+        }
         if self == .go { strings = #"\x60[^\x60]*\x60|"# + strings }
         if self == .lua { strings = #"\[\[[\s\S]*?\]\]|"# + strings }
         if self == .java || self == .kotlin { strings = #"\x22{3}[\s\S]*?\x22{3}|"# + strings }
         let words = keywords.split(separator:" ").sorted { $0.count > $1.count }
             .map { NSRegularExpression.escapedPattern(for:String($0)) }.joined(separator:"|")
-        let symbol = self == .lisp ? #"[\w*?-]"# : #"\w"#
-        let pattern = "("+comment+")|("+strings+")|(?<!"+symbol+")("+words+")(?!"+symbol+#")|\b\d+(?:\.\d+)?\b"#
+        let symbol = self == .lisp ? #"[\w*?:+!/<>=-]"# : (self == .vim ? #"[\w:#]"# : #"\w"#)
+        let pattern = "("+comment+")|("+strings+")|(?<!"+symbol+")("+words+")(?!"+symbol+")|"+numbers
         var options: NSRegularExpression.Options = [.anchorsMatchLines]
         if self == .sql { options.insert(.caseInsensitive) }
         return try! NSRegularExpression(pattern:pattern, options:options)
