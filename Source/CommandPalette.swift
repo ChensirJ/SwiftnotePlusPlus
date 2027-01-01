@@ -73,6 +73,8 @@ extension NSMenuItem {
             case .upper: return "upcase-region"
             case .lower: return "downcase-region"
             case .title: return "capitalize-region"
+            case .sentence: return "sentence-case-region"
+            case .sentencePreserving: return "capitalize-sentence-initials"
             default: return nil
             }
         case "processRows:":

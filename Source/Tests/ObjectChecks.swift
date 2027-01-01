@@ -34,6 +34,27 @@ func testObjects() throws {
     upper.tag = LetterCase.upper.rawValue
     t.changeLetterCase(upper)
     verify(t.string == "🙂STRASSE!" && t.selectedRange() == NSRange(location:2,length:7))
+    let sentence = "🙂“hELLO HTTP.” swiftUI!中文。hello？yes\r\nnext v2.1beta example.org"
+    let lowered = "🙂“Hello http.” Swiftui!中文。Hello？Yes\r\nNext v2.1beta example.org"
+    let retained = "🙂“HELLO HTTP.” SwiftUI!中文。Hello？Yes\r\nNext v2.1beta example.org"
+    for (action,expected) in [(LetterCase.sentence,lowered),(.sentencePreserving,retained)] {
+        let item = format.items.first { $0.action == #selector(Editor.changeLetterCase(_:)) && $0.tag == action.rawValue }!
+        verify(item.commandName != nil)
+        start("before "+sentence+" after",sentence)
+        t.setSelectedRange(t.backing.range(of:sentence))
+        t.changeLetterCase(item)
+        verify(t.string.utf8.elementsEqual(("before "+expected+" after").utf8))
+        verify(t.selectedRange() == NSRange(location:7,length:expected.utf16.count))
+        t.undoManager?.undo()
+        verify(t.string == "before "+sentence+" after")
+    }
+    start("🙂ßeta. test","ßeta")
+    t.setSelectedRange(NSRange(location:2,length:4))
+    let sentenceItem = NSMenuItem()
+    sentenceItem.tag = LetterCase.sentence.rawValue
+    t.changeLetterCase(sentenceItem)
+    verify(t.string == "🙂SSeta. test" && t.selectedRange() == NSRange(location:2,length:5))
+    print("PASS SENTENCE mixed case, initials only, bilingual punctuation, domains, CRLF, UTF16 selection and undo")
     d.switchMode(2)
     start("  straße hELLO BYE","  ")
     for key in ["u","c","l"] { verify(t.emacsKey(key,mods:.option,code:0)) }

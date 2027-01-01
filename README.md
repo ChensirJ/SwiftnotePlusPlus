@@ -329,3 +329,7 @@ Run `bash Source/check.sh` on an unlocked Mac. The WORD SEARCH check compares ma
 Use **Format → Tabs to Spaces (Entire Lines)** or **Spaces to Tabs (Entire Lines)**. In Emacs mode use **M-x** and enter `untabify` or `tabify`. Select lines first, or leave the selection empty to process the document. Paged files require a selection. Unlike the leading indentation commands, these also change whitespace inside strings and tables.
 
 Stops use the current indentation width (2, 4 or 8). Each Unicode grapheme counts as one logical column, not its rendered pixel width. Compression keeps single spaces and existing tabs. Use ⌘Z to undo.
+
+### Sentence case
+
+Select text and choose **Format → Sentence Case** to lowercase the text and capitalize each sentence. **Capitalize Sentence Initials Only** leaves other letters unchanged, so names like SwiftUI and HTTP retain their casing. Both recognize line breaks, Chinese sentence punctuation, and periods followed by whitespace. A dot inside a domain or version is not a sentence break.
