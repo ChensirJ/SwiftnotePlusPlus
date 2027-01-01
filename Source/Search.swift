@@ -185,8 +185,43 @@ final class SearchTask {
         return (needle,Self.prefixTable(needle))
     }()
 
+    // Only materialize a replacement after a literal scanner accepts the job.
+    // Copy untouched spans straight from NSString without per-hit substrings.
+    private final class LiteralOutput {
+        let text:NSString
+        let replacement:String
+        lazy var value = Array(replacement.utf16)
+        lazy var replacementLength = replacement.utf16.count
+        var cursor:Int
+        private var output = [UInt16]()
+        private var scratch = [UInt16](repeating:0,count:8192)
+        init(_ text:NSString,_ start:Int,_ replacement:String) {
+            self.text = text
+            cursor = start
+            self.replacement = replacement
+        }
+        func append(until end:Int,replacing length:Int) throws {
+            let limit = 64*1024*1024
+            guard end >= cursor, end-cursor <= limit-output.count-(length > 0 ? replacementLength : 0) else {
+                throw SearchProblem(ui("替换结果超过 64 Mi 个 UTF-16 单元，未修改原文","Replacement exceeds 64 Mi UTF-16 units. No changes."))
+            }
+            while cursor < end {
+                let n = min(end-cursor,scratch.count)
+                text.getCharacters(&scratch,range:NSRange(location:cursor,length:n))
+                output.append(contentsOf:scratch.prefix(n))
+                cursor += n
+            }
+            if length > 0 { output.append(contentsOf:value); cursor += length }
+        }
+        func finish(_ end:Int) throws -> String {
+            if output.isEmpty && cursor == end { return "" }
+            try append(until:end,replacing:0)
+            return String(decoding:output,as:UTF16.self)
+        }
+    }
+
     private var units = [UInt16]()
-    private func exact(_ source:SearchSource,_ text:NSString,_ map:LineMap) throws -> Bool {
+    private func exact(_ source:SearchSource,_ text:NSString,_ map:LineMap,_ sink:LiteralOutput?) throws -> Bool {
         guard let (needle,fail) = exactPlan else { return false }
         guard source.range.length >= needle.count else { return true }
         let end = NSMaxRange(source.range)
@@ -197,12 +232,13 @@ final class SearchTask {
             if job.isCancelled { throw CancellationError() }
             let n = min(size,end-cursor)
             text.getCharacters(&units,range:NSRange(location:cursor,length:n))
-            units.withUnsafeBufferPointer { buffer in
+            try units.withUnsafeBufferPointer { buffer in
                 for i in 0..<n {
                     let u = buffer[i]
                     while matched > 0 && needle[matched] != u { matched = fail[matched-1] }
                     if needle[matched] == u { matched += 1 }
                     if matched == needle.count {
+                        try sink?.append(until:cursor+i+1-matched,replacing:matched)
                         record(NSRange(location:cursor+i+1-matched,length:matched),source,text,map)
                         matched = 0
                     }
@@ -213,7 +249,7 @@ final class SearchTask {
         return true
     }
 
-    private func ascii(_ source:SearchSource,_ text:NSString,_ map:LineMap) throws -> Bool {
+    private func ascii(_ source:SearchSource,_ text:NSString,_ map:LineMap,_ sink:LiteralOutput?) throws -> Bool {
         guard let (needle,fail) = asciiPlan, source.text.utf8.count == text.length else { return false }
         guard needle.count <= source.range.length else { return true }
         let sensitive = options.sensitive, words = options.words
@@ -247,6 +283,7 @@ final class SearchTask {
                         matched = fail[matched-1]
                         continue
                     }
+                    try sink?.append(until:start,replacing:matched)
                     record(NSRange(location:start,length:matched),source,text,map)
                     matched = 0
                 }
@@ -263,8 +300,16 @@ final class SearchTask {
             throw SearchProblem(ui("选区已失效，请重新选择","Select the text again."))
         }
         let map = LineMap()
-        if replacement == nil, try ascii(source,text,map) || exact(source,text,map) { result.files += 1; return }
         let template = replacement.map { options.mode == .extended ? SearchSpec.unescape($0) : $0 }
+        if source.owned == nil || template == nil {
+            let sink = options.mode == .regex ? nil : template.map { LiteralOutput(text,area.location,$0) }
+            if try ascii(source,text,map,sink) || exact(source,text,map,sink) {
+                if job.isCancelled { throw CancellationError() }
+                if let sink { result.change = try sink.finish(NSMaxRange(area)) }
+                result.files += 1
+                return
+            }
+        }
         let output = template == nil ? nil : NSMutableString(capacity:min(area.length,1_048_576))
         var cursor = area.location
         var problem:SearchProblem?

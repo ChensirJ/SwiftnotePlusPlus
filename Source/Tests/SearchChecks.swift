@@ -90,6 +90,35 @@ func testSearch() throws {
     RunLoop.main.run(until:Date().addingTimeInterval(0.06))
     t.undoManager?.undo()
     verify(t.string == original)
+    var comparisons = 0
+    for source in ["A aa aaa aA_ a\r\n","🙂中文a中🙂a e\u{301}","aa\u{0}a\r\n中文中文",
+                   String(repeating:"-",count:16383)+"🙂中文"] {
+        for needle in ["a","aa","🙂","中文",#"\r\n"#,"\u{301}","-x"] {
+            for sensitive in [false,true] {
+                for replacement in ["","$1🙂",#"\t"#] {
+                    let input = SearchSource(source)
+                    let spec = SearchSpec(query:needle,mode:.extended,sensitive:sensitive)
+                    let task = try SearchTask(spec)
+                    try task.scan(input,replacement:replacement)
+                    let ref = try spec.compile()
+                    let escaped = NSRegularExpression.escapedTemplate(for:SearchSpec.unescape(replacement))
+                    let expected = ref.stringByReplacingMatches(in:source,range:input.range,withTemplate:escaped)
+                    verify(task.result.change!.utf8.elementsEqual(expected.utf8))
+                    verify(task.result.total == ref.numberOfMatches(in:source,range:input.range))
+                    comparisons += 1
+                }
+            }
+        }
+    }
+    let selected = doc.searchSource(NSRange(location:6,length:10))
+    let literalTask = try SearchTask(SearchSpec(query:"id",words:true))
+    try literalTask.scan(selected,replacement:"编号")
+    verify(doc.applySearch(literalTask.result,to:selected))
+    verify(t.string == "id:1\r\n编号:2\r\n编号:3")
+    verify(!doc.applySearch(literalTask.result,to:selected))
+    t.undoManager?.undo()
+    verify(t.string == original)
+    print("PASS FAST REPLACE ICU comparisons",comparisons,"deletion, literal dollar, Unicode, CRLF, selection, stale and undo")
     let marks = try SearchTask(pattern)
     try marks.scan(doc.searchSource())
     doc.markHits(marks.result.hits)
