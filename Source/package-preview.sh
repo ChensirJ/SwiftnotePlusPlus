@@ -2,7 +2,7 @@
 # Release packaging only. Never publishes, installs, or launches a process.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-app=Swiftnote++.app
+app="Swiftnote++ Preview.app"
 plist="$app/Contents/Info.plist"
 cmp Source/Info.plist "$plist"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
@@ -13,6 +13,7 @@ for doc in README.md README.zh-CN.md Source/MCP.swift; do grep -Fq "$tag" "$doc"
 arch=$(lipo -archs "$app/Contents/MacOS/Swiftnote++")
 [[ "$arch" == arm64 ]]
 codesign --verify "$app"
+grep -q '^PASS ISOLATION ' verification.txt
 grep -q '^PASS SETTINGS ' verification.txt
 grep -q "^PASS PALETTE " verification.txt
 grep -q "^PASS CENTERED " verification.txt

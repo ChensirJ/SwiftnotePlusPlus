@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.58</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.59</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -145,12 +145,14 @@ Files of 64 MiB or more open in pages of about 512 KiB. Jump with **⌥⌘J** or
 <a id="build"></a>
 ## Build and test
 
+The development branch builds **Swiftnote++ Preview.app** with its own bundle identifier and preferences. It does not request default text-file handling. Keep the stable **Swiftnote++.app** installed. To connect MCP to this build, use the executable inside `Swiftnote++ Preview.app/Contents/MacOS/Swiftnote++`.
+
 On a Mac with Xcode Command Line Tools, quit any previous build and run from the repository root:
 
 ```bash
 bash Source/build.sh
 bash Source/check.sh
-open './Swiftnote++.app'
+open './Swiftnote++ Preview.app'
 ```
 
 The scripts invoke Swift directly and use system frameworks. The [test summary](verification.txt) covers editor behavior, search, paging, macros and both MCP modes. For the optional large-file test, reserve at least 4 GiB of temporary disk space and run `SWIFTNOTE_GB_TEST=1 bash Source/check.sh`.
