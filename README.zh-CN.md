@@ -4,7 +4,7 @@
   <p>为代码、笔记和大文本文件打造的原生 Mac 编辑器。</p>
   <p><a href="README.md">English</a> · <b>简体中文</b></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">下载最新版本</a> · <a href="#keys">快捷键</a> · <a href="#mcp">MCP</a> · <a href="#build">构建与测试</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.55</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.56</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -297,3 +297,11 @@ Emacs 模式按 **⌥X**（M-x），Vim 普通模式输入 **:Commands** 后回�
 按 **⌥⌘F** 打开高级查找。点击结果后，用 **⌘ 点按**或 **Shift 点按**多选。按 **⌘C** 按列表顺序复制匹配预览，前面带文档名、行号和 UTF-16 列号（均从 1 开始）。按回车跳转到首个选中项，也可以双击指定行。
 
 右键可复制全部已列出的预览（最多 5,000 条），或只复制选中项去重后的本地路径。没有文件地址的结果及包含换行符的路径会被跳过。如果没有可复制的路径，剪贴板保持不变。新结果会清除旧选区。
+
+### 文件夹搜索过滤规则
+
+按 **⇧⌘F** 选择文件夹，输入 `Sources/**/*.swift;!*Tests.swift;!Generated/`。这会查找 Sources 直属及所有子目录中的 Swift 文件，但排除测试文件及整个 Generated 目录。被排除的目录不会继续向下遍历。
+
+- 不带路径的规则在任意层级匹配文件名；带路径的规则相对于所选文件夹。单独作为路径段的 `**` 匹配零层或多层目录。
+- 用分号、逗号或空白分隔多个规则，区分大小写。以 `!` 开头表示排除。例如 `!build/` 跳过任意层级的 build 目录，`!Sources/build/` 只跳过指定相对目录。
+- 排除优先。留空或只写排除规则时，从所有符合条件的文件开始筛选。仍跳过隐藏文件、程序包和符号链接，不修改磁盘文件。

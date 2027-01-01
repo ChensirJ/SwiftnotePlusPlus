@@ -122,6 +122,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         folder.cell?.lineBreakMode = .byTruncatingMiddle
         add(folder,12,341,332,30)
         filters.placeholderString = ui("*.swift;*.txt  留空搜索所有文件","*.swift;*.txt  Leave blank for all files")
+        filters.toolTip = ui("用分号分隔。示例：Sources/**/*.swift;!*Tests.swift;!build/。** 匹配任意层级。","Separate filters with semicolons. Example: Sources/**/*.swift;!*Tests.swift;!build/. ** matches zero or more levels.")
         filters.setAccessibilityLabel(ui("文件过滤","File Filter"))
         add(filters,354,343,388,26,[.width,.minYMargin])
         let scroll = NSScrollView()

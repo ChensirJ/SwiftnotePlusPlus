@@ -23,6 +23,7 @@ grep -q "^PASS REOPEN " verification.txt
 grep -q "^PASS SAVE ALL " verification.txt
 grep -q "^PASS JOIN " verification.txt
 grep -q "^PASS RESULTS " verification.txt
+grep -q "^PASS FILTERS " verification.txt
 grep -q "^PASS MARKED EDIT " verification.txt
 grep -q "^PASS FAST COUNTS " verification.txt
 grep -q "^PASS NAMED " verification.txt

@@ -35,6 +35,7 @@ func testEditor() throws {
     try testEditing()
     try testWriteQuit()
     try testSearch()
+    try testFolderFilters()
     try testSearchDisplay()
     try testResultTable()
     try testMulti()

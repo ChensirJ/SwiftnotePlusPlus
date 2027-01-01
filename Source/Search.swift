@@ -318,8 +318,8 @@ final class SearchTask {
         }
     }
     func folder(_ root:URL,filters:String) throws {
-        let keys:Set<URLResourceKey> = [.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]
-        let patterns = filters.split(whereSeparator: { $0 == ";" || $0 == "," || $0.isWhitespace }).map(String.init)
+        let keys:Set<URLResourceKey> = [.isDirectoryKey,.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]
+        let rules = try FolderFilter(filters)
         let fs = FileManager.default
         guard let files = fs.enumerator(at:root,includingPropertiesForKeys:Array(keys),
                                          options:[.skipsHiddenFiles,.skipsPackageDescendants],
@@ -333,14 +333,21 @@ final class SearchTask {
                     result.skipped += 1
                     return
                 }
-                guard meta.isRegularFile == true, patterns.isEmpty ||
-                        patterns.contains(where:{fnmatch($0,url.lastPathComponent,0) == 0}) else { return }
+                if meta.isDirectory == true {
+                    if rules.hasFolderRules && rules.prune(url.pathComponents.suffix(files.level)) {
+                        files.skipDescendants()
+                    }
+                    return
+                }
+                guard meta.isRegularFile == true else { return }
+                let relative = url.pathComponents.suffix(files.level)
+                guard rules.accepts(relative) else { return }
                 guard let size = meta.fileSize, size <= 32*1024*1024,
                       let data = try? Data(contentsOf:url), let (_,text) = try? Encoding.decode(data) else {
                     result.skipped += 1
                     return
                 }
-                let title = url.pathComponents.suffix(files.level).joined(separator:"/")
+                let title = relative.joined(separator:"/")
                 try scan(SearchSource(text,title:title,url:url,date:meta.contentModificationDate))
             }
         }
