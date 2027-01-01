@@ -14,8 +14,8 @@ enum SymbolIndex {
     // Keep declaration patterns anchored. No arbitrary user regex on the UI thread.
     static func pattern(_ language:Language) -> String {
         switch language {
-        case .vim: return #"(?i)(?:export\h+)?(fu(?:n(?:c(?:t(?:i(?:o(?:n)?)?)?)?)?)?|def|command)!?\h+(?:-\S+\h+)*([\w:#.<>]+)"#
-        case .lisp: return #"\((defun|defsubst|defmacro|defvar|defconst|defcustom|cl-defun|define-minor-mode|define-derived-mode)\h+([^\s()]+)"#
+        case .vim: return #"(?i):?\h*(?:(?:export|abstract|static|public|final)\h+){0,4}(fu(?:n(?:c(?:t(?:i(?:o(?:n)?)?)?)?)?)?|def|command|class|interface|enum)!?\h+(?:-\S+\h+)*([\w:#.<>]+)"#
+        case .lisp: return #"\((defun|defsubst|defmacro|defvar|defvar-local|defconst|defcustom|defgroup|defface|defalias|defclass|defgeneric|defmethod|cl-defun|cl-defsubst|cl-defmacro|cl-defgeneric|cl-defmethod|cl-defstruct|define-minor-mode|define-derived-mode|define-globalized-minor-mode|define-global-minor-mode|define-error|define-widget|define-skeleton|define-inline|define-obsolete-function-alias|define-obsolete-variable-alias)(?:(?<=cl-defstruct)\h+\(\h*|\h+)(?:#?')?([^\s()'";]+)"#
         case .rust: return #"(?:pub(?:\([^)\r\n]*\))?\h+)?(?:(?:async|unsafe|const)\h+){0,3}(fn|struct|trait|type|enum|mod|union|static|const)\h+((?:r#)?\w+)"#
         case .go: return #"(func|type|const|var)\h+(?:\([^)\r\n]*\)\h+)?(\w+)"#
         case .java: return #"(?:(?:public|protected|private|abstract|static|final|sealed|strictfp|native|synchronized|default)\h+){0,8}(?:(class|interface|enum|record)\h+([\w$]+)|(?!(?:return|throw|new|if|while|switch|for|catch)\b)[\w.$]+(?:<[^;{}\r\n]+>)?(?:\[\])*\h+()([\w$]+)\h*\()"#
@@ -31,6 +31,19 @@ enum SymbolIndex {
         default: return #"(?:(?:public|private|export|final|static|async|mutating)\h+)*(func|function|def|actor|class|enum|protocol|struct|interface|extension|typealias)\h+([\w.]+)"#
         }
     }
+    // Share immutable expressions between the native symbol sheet and MCP.
+    // Only fixed Language cases can occupy this cache.
+    private static let lock = NSLock()
+    private static var expressions:[Language:NSRegularExpression] = [:]
+    private static func expression(_ language:Language) -> NSRegularExpression? {
+        lock.withLock {
+            if let cached = expressions[language] { return cached }
+            let compiled = try? NSRegularExpression(pattern:"^\\h*"+pattern(language),options:[.anchorsMatchLines])
+            expressions[language] = compiled
+            return compiled
+        }
+    }
+
     static func scan(_ text:NSString,language:Language,query:String = "",start:Int = 1,limit:Int = 10000,map:LineMap = LineMap()) -> [CodeSymbol] {
         if language == .markdown { return MarkdownIndex.symbols(text,query:query,start:start,limit:limit) }
         if language.markup {
@@ -51,7 +64,7 @@ enum SymbolIndex {
             return result
         }
         guard let begin = map.offset(text,line:start),
-              let regex = try? NSRegularExpression(pattern:"^\\h*"+pattern(language),options:[.anchorsMatchLines]) else { return [] }
+              let regex = expression(language) else { return [] }
         let source = text as String
         var result:[CodeSymbol] = []
         regex.enumerateMatches(in:source,range:NSRange(location:begin,length:text.length-begin)) { match,_,stop in

@@ -106,6 +106,8 @@ The editor highlights Swift, Python, JavaScript/TypeScript, C/C++, JSON, shell, 
 
 Syntax highlighting is independent of the editing mode. For example, open `init.el` with macOS shortcuts or use Emacs bindings in `.vimrc`. Emacs Lisp recognizes escaped character literals and radix numbers; Vimscript recognizes doubled quotes inside single-quoted strings and Vim9 declarations.
 
+**Go to Symbol (⇧⌘P)** and MCP `document_symbols` use the same declaration index. In Vim9, jump to classes, interfaces, enums and methods. In Emacs Lisp, find aliases, faces, modes and named structures. The index recognizes declarations at the start of a line, not dynamically generated definitions.
+
 ## Editing and search
 
 - **Search:** literal text, escaped newlines and tabs, or ICU regular expressions with captures such as `$1`. Folder searches accept globs like `*.swift;*.md`. The first 5,000 matches are listed. Bulk replacement is confined to one document or selection and requires confirmation.

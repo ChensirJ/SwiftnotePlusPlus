@@ -12,6 +12,28 @@ func testSymbols() throws {
         if result.first?.name != name { print("symbol error",text,result) }
         verify(result.first?.name == name && result.first?.line == 2 && result.first?.range == s.range(of:name))
     }
+    let scripts:[(Language,[String],[String])] = [
+        (.vim,["# class Fake","export abstract class Buffer","export interface Reader","export enum Kind",
+               "  static def Parse()","  :command! -nargs=1 Build echo <args>","function! s:Old()"],
+              ["Buffer","Reader","Kind","Parse","Build","s:Old"]),
+        (.lisp,["; (defun fake ())","(cl-defmacro with-note (x))","(defalias 'sn-open #'open)",
+                "(cl-defstruct (sn-note (:constructor create)) body)","(define-globalized-minor-mode sn-all sn-on setup)",
+                "(defface sn-face nil \"x\")","(defun 示例 () nil)"],
+               ["with-note","sn-open","sn-note","sn-all","sn-face","示例"])
+    ]
+    for (lang,lines,names) in scripts {
+        let text = ("🙂\r\n"+lines.joined(separator:"\r\n")) as NSString
+        let entries = SymbolIndex.scan(text,language:lang)
+        verify(entries.map(\.name) == names)
+        for (index,entry) in entries.enumerated() {
+            verify(entry.line == index+3 && text.substring(with:entry.range) == names[index])
+            verify(entry.column == (lines[index+1] as NSString).range(of:names[index]).location+1)
+        }
+        let page = SymbolIndex.scan(text,language:lang,query:names[2].uppercased(),start:5,limit:1)
+        verify(page.first?.offset == entries[2].offset)
+        verify(SymbolIndex.scan(text,language:lang,start:9).isEmpty)
+    }
+    print("PASS SCRIPT INDEX Vim9 classes, commands and methods, Lisp aliases and structures, UTF16, filtering and resume")
     let source = String(repeating:"x",count:1800)+"🙂中文\r\n"+(1...105).map{"func demo\($0)() {}"}.joined(separator:"\n")
     let server = MCPServer(snapshot:source,language:.swift)
     _ = server.handle(#"{"jsonrpc":"2.0","id":1,"method":"initialize"}"#)
