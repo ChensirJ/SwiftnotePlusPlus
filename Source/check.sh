@@ -1,13 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-bin="../Swiftnote++ Preview.app/Contents/MacOS/Swiftnote++"
-app="../Swiftnote++ Preview.app"
+bin="../Swiftnote++.app/Contents/MacOS/Swiftnote++"
+app="../Swiftnote++.app"
 codesign --verify "$app"
 cmp Info.plist "$app/Contents/Info.plist"
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Info.plist)" == local.swiftnote.plus.preview ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:LSHandlerRank' Info.plist)" == None ]]
-echo 'PASS ISOLATION preview identifier and non-default document handler rank'
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Info.plist)" == local.swiftnote.plus ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:LSHandlerRank' Info.plist)" == Alternate ]]
+echo 'PASS ISOLATION stable identifier and alternate document handler rank'
 shasum -a 256 *.swift Tests/*.swift Examples/*.snmacro Info.plist Artwork/AppIcon.icns "$bin"
 if strings "$bin" | grep -E 'testMCP|^--integration$|^--transport-test$|^--test$|^--large-test$|^--launch-test$'; then
     echo 'Test entry point in production binary' >&2

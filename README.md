@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.59</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -145,14 +145,13 @@ Files of 64 MiB or more open in pages of about 512 KiB. Jump with **⌥⌘J** or
 <a id="build"></a>
 ## Build and test
 
-The development branch builds **Swiftnote++ Preview.app** with its own bundle identifier and preferences. It does not request default text-file handling. Keep the stable **Swiftnote++.app** installed. To connect MCP to this build, use the executable inside `Swiftnote++ Preview.app/Contents/MacOS/Swiftnote++`.
 
 On a Mac with Xcode Command Line Tools, quit any previous build and run from the repository root:
 
 ```bash
 bash Source/build.sh
 bash Source/check.sh
-open './Swiftnote++ Preview.app'
+open './Swiftnote++.app'
 ```
 
 The scripts invoke Swift directly and use system frameworks. The [test summary](verification.txt) covers editor behavior, search, paging, macros and both MCP modes. For the optional large-file test, reserve at least 4 GiB of temporary disk space and run `SWIFTNOTE_GB_TEST=1 bash Source/check.sh`.
@@ -274,7 +273,7 @@ This project is licensed under the [MIT + No Capture License (MITNC-1.1)](LICENS
 
 ## Reopen a closed file
 
-Press **⇧⌘T** or choose **File → Reopen Last Closed File**. This development build remembers up to 20 distinct local file paths in memory. Entries are used newest first; missing files and files already open are skipped. For a saved document whose modification date has not changed, the editor can restore its selection, bookmarks, keymap and view settings. If the date has changed, the current disk version opens without the old position.
+Press **⇧⌘T** or choose **File → Reopen Last Closed File**. Swiftnote++ remembers up to 20 distinct local file paths in memory. Entries are used newest first; missing files and files already open are skipped. For a saved document whose modification date has not changed, the editor can restore its selection, bookmarks, keymap and view settings. If the date has changed, the current disk version opens without the old position.
 
 This is not an undo history or a backup. Unsaved text is never stored. Untitled documents and MCP sharing sessions are excluded. **File → Open Recent → Clear Menu** also clears the reopen stack. Quitting clears it independently of session restoration.
 

@@ -1,17 +1,17 @@
 <plist version="1.0"><dict>
 <key>CFBundleDevelopmentRegion</key><string>en</string><key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
-<key>CFBundleName</key><string>Swiftnote++ Preview</string>
+<key>CFBundleName</key><string>Swiftnote++</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
-<key>CFBundleIdentifier</key><string>local.swiftnote.plus.preview</string>
+<key>CFBundleIdentifier</key><string>local.swiftnote.plus</string>
 <key>CFBundleExecutable</key><string>Swiftnote++</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>0.21.0</string>
-<key>CFBundleVersion</key><string>59</string>
+<key>CFBundleVersion</key><string>60</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>CFBundleDocumentTypes</key><array><dict>
 <key>CFBundleTypeName</key><string>Text</string>
 <key>CFBundleTypeRole</key><string>Editor</string>
-<key>LSHandlerRank</key><string>None</string>
+<key>LSHandlerRank</key><string>Alternate</string>
 <key>LSItemContentTypes</key><array><string>public.text</string><string>public.plain-text</string><string>public.source-code</string></array>
 <key>NSDocumentClass</key><string>Note</string>
 </dict></array></dict></plist>
