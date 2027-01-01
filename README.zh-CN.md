@@ -4,7 +4,7 @@
   <p>为代码、笔记和大文本文件打造的原生 Mac 编辑器。</p>
   <p><a href="README.md">English</a> · <b>简体中文</b></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">下载最新版本</a> · <a href="#keys">快捷键</a> · <a href="#mcp">MCP</a> · <a href="#build">构建与测试</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.22.0</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.23.0</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -337,3 +337,5 @@ Emacs 模式按 **⌥X**（M-x），Vim 普通模式输入 **:Commands** 后回�
 ### 仅统计匹配数
 
 按 ⌥⌘F 打开「高级查找与替换」，选择搜索范围，点击「仅计数」。底部显示匹配总数和跳过的项目数，不生成匹配行预览。计数不受 5,000 行显示上限影响。需要查看和跳转结果时，点击「查找全部」。文件夹过滤、选区边界和分块搜索限制仍然适用。
+
+![原生查找与替换面板：仅计数](CountOnly.png)

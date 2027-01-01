@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.22.0</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.23.0</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -337,3 +337,5 @@ Select text and choose **Format → Sentence Case** to lowercase the text and ca
 ### Count matches without previews
 
 Open **Advanced Find and Replace** (⌥⌘F), choose a scope and click **Count Only**. The status line reports the total and skipped items without creating a list of matching lines. The 5,000-row display limit does not limit the count. Use **Find All** when you want previews and navigation. Folder filters, selection boundaries and page limits still apply.
+
+![Count Only in the native Find and Replace panel](CountOnly.png)
