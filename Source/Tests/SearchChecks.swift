@@ -42,6 +42,11 @@ func testSearch() throws {
     let many = try SearchTask(SearchSpec(query:"x"))
     try many.scan(SearchSource(String(repeating:"x",count:5100)))
     verify(many.result.total == 5100 && many.result.hits.count == 5000)
+    for spec in [SearchSpec(query:"x"),SearchSpec(query:"(?=x)",mode:.regex),SearchSpec(query:"🙂")] {
+        let counter = try SearchTask(spec,countOnly:true)
+        try counter.scan(SearchSource(String(repeating:"x🙂",count:5100)))
+        verify(counter.result.total == 5100 && counter.result.hits.isEmpty && counter.result.change == nil)
+    }
     print("PASS search literal, words, CRLF escapes, invalid regex, zero width, cancel, row cap")
 
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -59,6 +64,10 @@ func testSearch() throws {
     try disk.folder(dir,filters:"*.txt;*.md")
     verify(disk.result.total == 3 && disk.result.files == 2)
     verify(disk.result.hits.first(where:{$0.title == "sub/b.md"})?.column == 3)
+    let folderCount = try SearchTask(words,countOnly:true)
+    try folderCount.folder(dir,filters:"*.txt;*.md")
+    verify(folderCount.result.total == disk.result.total && folderCount.result.hits.isEmpty &&
+           folderCount.result.files == disk.result.files && folderCount.result.skipped == disk.result.skipped)
     let bytes = try Data(contentsOf:path)
     verify(bytes == Data("one\r\nONE".utf8))
     print("PASS folder search recursion, filters, UTF-16LE, emoji offsets, symlink/binary skipped, unchanged disk")
@@ -170,5 +179,24 @@ func testSearchDisplay() throws {
     verify(t.selectedRange() == NSRange(location:14,length:1))
     t.replace(NSRange(location:0,length:1),with:"z")
     verify(t.matches.isEmpty)
+    t.string = String(repeating:"let value = 123\n",count:6001)
+    t.cursor(0)
+    panel.present(doc,scope:0)
+    panel.query.stringValue = "value"
+    panel.mode.selectItem(at:0)
+    panel.countButton.performClick(nil)
+    let deadline = Date().addingTimeInterval(5)
+    while panel.lastCount == nil && Date() < deadline {
+        RunLoop.main.run(until:Date().addingTimeInterval(0.01))
+    }
+    verify(panel.lastCount == 6001 && panel.hits.isEmpty && t.matches.isEmpty && t.selectedRange().location == 0)
+    if let path = ProcessInfo.processInfo.environment["SN_COUNT"], let host = panel.query.window?.contentView?.superview,
+       let rep = host.bitmapImageRepForCachingDisplay(in:host.bounds) {
+        host.layoutSubtreeIfNeeded()
+        host.cacheDisplay(in:host.bounds,to:rep)
+        try rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path))
+    }
+    panel.query.window?.close()
+    print("PASS COUNT ONLY native button, 6001 results, zero previews, no editor mutation")
     print("PASS result navigation, wrap and highlight invalidation")
 }

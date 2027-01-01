@@ -56,6 +56,8 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
     private let folder = NSButton()
     private var root:URL?
     let table = ResultTable()
+    let countButton = NSButton()
+    private(set) var lastCount:Int?
     private let info = NSTextField(labelWithString:"")
     private let replaceButton = NSButton()
     private let markButton = NSButton()
@@ -110,11 +112,11 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         scope.action = #selector(adjust)
         for button in [whole,sensitive,dotAll] { button.target = self; button.action = #selector(adjust) }
         filters.delegate = self
-        add(mode,13,377,145,29)
-        add(scope,165,377,180,29)
-        add(sensitive,364,381,118,22)
-        add(whole,497,381,72,22)
-        add(dotAll,588,381,149,22)
+        add(mode,13,377,117,29)
+        add(scope,137,377,182,29)
+        add(sensitive,326,381,113,22)
+        add(whole,444,381,120,22)
+        add(dotAll,569,381,179,22)
         folder.bezelStyle = .rounded
         folder.target = self
         folder.action = #selector(browse)
@@ -147,7 +149,10 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         add(scroll,16,44,728,287,[.width,.height])
         info.textColor = .secondaryLabelColor
         info.lineBreakMode = .byTruncatingTail
-        add(info,18,12,726,22,[.width])
+        add(info,18,12,608,22,[.width])
+        button(countButton,ui("仅计数","Count Only"),#selector(countMatches),628,7,116)
+        countButton.autoresizingMask = [.minXMargin]
+        countButton.toolTip = ui("仅统计匹配总数，不生成结果预览","Count all matches without building result previews")
         adjust()
     }
 
@@ -178,6 +183,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
 
     // Display and navigation
     private func display(_ rows:[SearchHit]) {
+        lastCount = nil
         hits = rows
         table.deselectAll(nil)
         table.reloadData()
@@ -242,10 +248,11 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         info.stringValue = ui("已停止","Stopped")
     }
 
+    @objc func countMatches() { run(.count) }
     @objc func search() { run(.list) }
     @objc func replaceAll() { run(.replace) }
     @objc func mark() { run(.bookmark) }
-    enum Intent { case list,replace,bookmark }
+    enum Intent { case list,replace,bookmark,count }
 
     private func run(_ intent:Intent) {
         stop()
@@ -257,7 +264,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         let selection = note.editor.selectedRange()
         if kind == 1 && selection.length == 0 { info.stringValue = ui("请先选中文字","Select text first."); return }
         if kind == 3 && root == nil { browse(); return }
-        if kind > 1 && intent != .list { return }
+        if kind > 1 && intent != .list && intent != .count { return }
         let sources:[SearchSource]
         let full = kind == 4 ? note.pages?.snapshot(note.editor.string) : nil
         let identity = note.documentID, version = note.contentVersion, title = note.displayName ?? ui("文档","Document")
@@ -277,7 +284,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         op.addExecutionBlock { [weak op,weak self] in
             guard let op, !op.isCancelled else { return }
             let result = Result<SearchOutput,Error> {
-                let task = try SearchTask(spec,job:op)
+                let task = try SearchTask(spec,job:op,countOnly:intent == .count)
                 for input in sources { try task.scan(input,replacement:target) }
                 if let full { try task.scanPages(full,identity:identity,version:version,title:title) }
                 if let directory { try task.folder(directory,filters:filter) }
@@ -301,9 +308,20 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
 
     func finish(_ output:SearchOutput,_ intent:Intent,_ source:SearchSource?) {
         display(output.hits)
-        let units = scope.indexOfSelectedItem == 4 ? ui("个区块","pages") : ui("份文档","documents")
+        let units = scope.indexOfSelectedItem == 4 ? ui("个区块",output.files == 1 ? "page" : "pages") : ui("份文档",output.files == 1 ? "document" : "documents")
+        let noun = output.total == 1 ? "match" : "matches"
+        if intent == .count {
+            if let source, source.identity == owner?.documentID, source.revision != owner?.revision {
+                info.stringValue = ui("文档已变化，请重新计数","Document changed. Count again.")
+                return
+            }
+            lastCount = output.total
+            info.stringValue = ui("共 \(output.total) 处匹配 · \(output.files) \(units) · 跳过 \(output.skipped) 项",
+                                  "\(output.total) \(noun) · \(output.files) \(units) · \(output.skipped) skipped")
+            return
+        }
         let limited = hits.count < output.total ? ui("，显示前 \(hits.count) 条",", showing first \(hits.count)") : ""
-        info.stringValue = ui("\(output.files) \(units) · \(output.total) 处匹配\(limited) · 跳过 \(output.skipped) 项","\(output.files) \(units) · \(output.total) matches\(limited) · \(output.skipped) skipped")
+        info.stringValue = ui("\(output.files) \(units) · \(output.total) 处匹配\(limited) · 跳过 \(output.skipped) 项","\(output.files) \(units) · \(output.total) \(noun)\(limited) · \(output.skipped) skipped")
         guard intent != .list, output.total > 0, let note = owner, let source else { return }
         guard note.revision == source.revision else { info.stringValue = ui("文档已变化，请重新查找","Document changed. Find again."); return }
         if intent == .bookmark {
@@ -313,7 +331,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
             return
         }
         let alert = NSAlert()
-        alert.messageText = ui("替换 \(source.title) 中的 \(output.total) 处匹配？","Replace \(output.total) matches in \(source.title)?")
+        alert.messageText = ui("替换 \(source.title) 中的 \(output.total) 处匹配？","Replace \(output.total) \(noun) in \(source.title)?")
         alert.informativeText = ui("仅修改当前文档，尚未保存到磁盘。可按 ⌘Z 一次撤销。","Only edits this document in memory. Undo with ⌘Z.")
         alert.addButton(withTitle:ui("替换","Replace"))
         alert.addButton(withTitle:ui("取消","Cancel"))
@@ -321,7 +339,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
             guard result == .alertFirstButtonReturn, let self, let note else { return }
             if note.applySearch(output,to:source) {
                 self.display([])
-                self.info.stringValue = ui("已替换 \(output.total) 处，按 ⌘Z 撤销","Replaced \(output.total) matches. ⌘Z to undo.")
+                self.info.stringValue = ui("已替换 \(output.total) 处，按 ⌘Z 撤销","Replaced \(output.total) \(noun). ⌘Z to undo.")
                 self.window.orderOut(nil)
                 note.editor.window?.makeKeyAndOrderFront(nil)
                 note.editor.window?.makeFirstResponder(note.editor)

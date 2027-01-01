@@ -333,3 +333,7 @@ Stops use the current indentation width (2, 4 or 8). Each Unicode grapheme count
 ### Sentence case
 
 Select text and choose **Format → Sentence Case** to lowercase the text and capitalize each sentence. **Capitalize Sentence Initials Only** leaves other letters unchanged, so names like SwiftUI and HTTP retain their casing. Both recognize line breaks, Chinese sentence punctuation, and periods followed by whitespace. A dot inside a domain or version is not a sentence break.
+
+### Count matches without previews
+
+Open **Advanced Find and Replace** (⌥⌘F), choose a scope and click **Count Only**. The status line reports the total and skipped items without creating a list of matching lines. The 5,000-row display limit does not limit the count. Use **Find All** when you want previews and navigation. Folder filters, selection boundaries and page limits still apply.

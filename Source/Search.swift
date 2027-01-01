@@ -102,11 +102,12 @@ final class SearchTask {
     let options:SearchSpec
     let expression:NSRegularExpression
     let job:Operation
-    let maxRows = 5000
+    let maxRows:Int
     var result = SearchOutput()
     private var consumed = 0
 
-    init(_ options:SearchSpec,job:Operation = Operation()) throws {
+    init(_ options:SearchSpec,job:Operation = Operation(),countOnly:Bool = false) throws {
+        maxRows = countOnly ? 0 : 5000
         self.options = options
         self.expression = try options.compile()
         self.job = job
