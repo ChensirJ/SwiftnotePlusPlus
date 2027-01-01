@@ -80,6 +80,39 @@ import Cocoa
         } else { initial = text }
     }
 
+    var canDuplicateBuffer:Bool {
+        guard !liveMode, !docs.restoringSession, pages == nil, sharing == nil,
+              let editor, !editor.hasMarkedText(), editor.window?.attachedSheet == nil else { return false }
+        return true
+    }
+
+    @objc func duplicateBuffer(_ sender:Any?) {
+        guard canDuplicateBuffer else { return }
+        do {
+            let copy = try makeBufferCopy()
+            copy.showWindows()
+            copy.editor.scrollRangeToVisible(copy.editor.selectedRange())
+        } catch { NSApp.presentError(error) }
+    }
+
+    func makeBufferCopy() throws -> Note {
+        guard canDuplicateBuffer,
+              let copy = try docs.makeUntitledDocument(ofType:"public.plain-text") as? Note
+        else { throw CocoaError(.featureUnsupported) }
+        // Copy the in-memory buffer, not the last saved bytes or the source URL.
+        copy.initial = editor.string
+        copy.encoding = encoding
+        copy.ending = ending
+        copy.language = active
+        copy.bookmarks = bookmarks
+        docs.addDocument(copy)
+        copy.makeWindowControllers()
+        copy.switchMode(editor.mode)
+        copy.editor.setSelectedRange(editor.selectedRange())
+        copy.updateChangeCount(.changeDone)
+        return copy
+    }
+
     override func data(ofType typeName:String) throws -> Data {
         // A caller asking for just the visible buffer must never get a
         // truncated "whole document" when in paged mode.
@@ -282,6 +315,7 @@ extension Note {
         guard let editor else { return super.validateMenuItem(item) }
         let enabled:Bool
         switch item.action {
+        case #selector(duplicateBuffer(_:)): return canDuplicateBuffer
         case #selector(copyFileLocation(_:)): return canCopyLocation(item)
         case #selector(revealFile(_:)): return localFile != nil
         case #selector(cutMarkedRows(_:)), #selector(pasteMarkedRows(_:)): return canEditMarkedRows

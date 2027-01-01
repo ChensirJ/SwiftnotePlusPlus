@@ -60,6 +60,7 @@ Completion ranks nearby names and language keywords. It reads at most 65,536 UTF
 | Action | Keys |
 |---|---|
 | New · Open · Save · Save As · Close | ⌘N · ⌘O · ⌘S · ⇧⌘S · ⌘W |
+| Duplicate Document · independent untitled copy with unsaved edits, encoding, line endings, syntax, bookmarks, selection and keymap. Not available for paged or MCP-shared documents. | ⌥⇧⌘D |
 | Print · Print Selection | ⌘P · ⌥⌘P |
 | Switch open documents · Show invisibles | ⌃⌘P · ⌥⌘. |
 | Uppercase · Lowercase | ⇧⌘U · ⇧⌘L |

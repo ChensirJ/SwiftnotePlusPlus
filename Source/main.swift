@@ -119,6 +119,7 @@ if !liveMode {
 _ = file.bind(ui("保存","Save"),"saveDocument:","s")
 _ = file.bind(ui("另存为…","Save As…"),"saveDocumentAs:","S")
 if !liveMode {
+    file.bind(ui("创建文档副本","Duplicate Document"),"duplicateBuffer:","d").keyEquivalentModifierMask = [.command,.option,.shift]
     file.bind(ui("全部保存","Save All"),"saveChangedDocuments:","s",docs.saveAll).keyEquivalentModifierMask = [.command,.option,.shift]
 }
 file.addItem(.separator())
