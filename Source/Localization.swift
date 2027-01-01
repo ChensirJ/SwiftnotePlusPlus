@@ -31,6 +31,8 @@ func localizedTitle(_ value:String) -> String {
     case "移除空行和纯空白行": return "Remove Blank Lines"
     case "清理行首空白": return "Trim Leading Whitespace"
     case "清理行尾空白": return "Trim Trailing Whitespace"
+    case "制表符转空格（含行内）": return "Tabs to Spaces (Entire Lines)"
+    case "空格转制表符（含行内）": return "Spaces to Tabs (Entire Lines)"
     case "行首缩进转为空格": return "Convert Leading Indentation to Spaces"
     case "行首缩进转为制表符": return "Convert Leading Indentation to Tabs"
     case "清理两端空白": return "Trim Both Ends"

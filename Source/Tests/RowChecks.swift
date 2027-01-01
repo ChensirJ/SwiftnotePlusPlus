@@ -75,6 +75,32 @@ func testRowTools() throws {
             verify(RowTools.apply(.toSpaces,to:reduced,width:width) == goal)
         }
     }
+    let mixed = "a\tb\r\n中🙂\tx\u{85}e\u{301}\ty\u{2028}a\t\u{2029}\t"
+    let spread = "a   b\r\n中🙂  x\u{85}e\u{301}   y\u{2028}a   \u{2029}    "
+    verify(RowTools.apply(.expandAll,to:mixed)!.utf8.elementsEqual(spread.utf8))
+    verify(RowTools.apply(.compactAll,to:spread)!.utf8.elementsEqual(mixed.utf8))
+    verify(RowTools.apply(.compactAll,to:"abc x") == "abc x")
+    for width in [2,4,8] {
+        for n in 0...32 {
+            let line = String(repeating:"x",count:n) + "\t\tz\r\n"
+            let spaces = String(repeating:"x",count:n) + String(repeating:" ",count:2*width-n%width) + "z\r\n"
+            verify(RowTools.apply(.expandAll,to:line,width:width) == spaces)
+            let compact = RowTools.apply(.compactAll,to:spaces,width:width)!
+            verify(RowTools.apply(.expandAll,to:compact,width:width) == spaces)
+        }
+    }
+    let raw = "a\tb\nx\ty\nz\tw"
+    t.string = raw
+    t.indentation.width = 4
+    d.bookmarks = [0,4,8]
+    t.setSelectedRange(NSRange(location:4,length:3))
+    t.undoManager?.removeAllActions()
+    t.runRows(.expandAll)
+    verify(t.string == "a\tb\nx   y\nz\tw" && d.bookmarks == [0,4,10])
+    t.undoManager?.undo()
+    verify(t.string == raw && d.bookmarks == [0,4,8])
+    d.clearBookmarks(nil)
+    print("PASS TAB STOPS full rows, widths 2/4/8, Unicode, mixed endings, selection, bookmarks and undo")
     let originalIndent = "\tX\r\n\tA\r\n  \tB\r\n\tZ"
     t.string = originalIndent
     t.indentation.width = 4

@@ -12,13 +12,14 @@ enum RowAction:String,CaseIterable {
     case integer = "整数升序", integerDesc = "整数降序"
     case decimal = "小数点升序", decimalDesc = "小数点降序"
     case comma = "小数逗号升序", commaDesc = "小数逗号降序"
+    case expandAll = "制表符转空格（含行内）", compactAll = "空格转制表符（含行内）"
     var sortsByKey:Bool {
         switch self {
         case .asc,.desc,.natural,.naturalDesc,.folded,.foldedDesc,.short,.long: return true
         default: return numeric
         }
     }
-    var convertsIndent:Bool { self == .toSpaces || self == .toTabs }
+    var convertsIndent:Bool { self == .toSpaces || self == .toTabs || self == .expandAll || self == .compactAll }
 }
 
 struct RowTools {
@@ -30,6 +31,53 @@ struct RowTools {
     }
     // Leading ASCII whitespace only. Scan contiguous UTF-8 without a per-row
     // index or per-line strings; copy all non-indent spans verbatim.
+    static func convertTabStops(_ source:String,width:Int,compact:Bool) -> String? {
+        guard [2,4,8].contains(width) else { return nil }
+        let limit = 64 * 1024 * 1024
+        var out = [UInt8]()
+        out.reserveCapacity(min(limit,source.utf8.count))
+        var column = 0, spaces = 0
+        // Compress only runs of two or more spaces ending on a stop.
+        // Existing tabs in compact mode are preserved, not reinterpreted.
+        @inline(__always) func emit(_ byte:UInt8) {
+            if byte == 9 {
+                let advance = width - column % width
+                if compact { out.append(9) }
+                else { for _ in 0..<advance { out.append(32) } }
+                column += advance
+            } else {
+                out.append(byte)
+                if byte == 10 || byte == 13 { column = 0 }
+                else { column += 1 }
+            }
+            spaces = compact && byte == 32 ? spaces + 1 : 0
+            if spaces > 0 && column % width == 0 {
+                if spaces > 1 { out.removeLast(spaces); out.append(9) }
+                spaces = 0
+            }
+        }
+        if source.utf8.allSatisfy({ $0 < 128 }) {
+            for b in source.utf8 {
+                emit(b)
+                if out.count > limit { return nil }
+            }
+        } else {
+            // One extended grapheme per logical column, not UTF-8 byte width.
+            for c in source {
+                if let b = c.asciiValue, c != "\r\n" { emit(b) }
+                else {
+                    let bytes = String(c).utf8
+                    guard bytes.count <= limit - out.count else { return nil }
+                    out.append(contentsOf:bytes)
+                    spaces = 0
+                    column = (c == "\r\n" || c == "\u{85}" || c == "\u{2028}" || c == "\u{2029}") ? 0 : column + 1
+                }
+                if out.count > limit { return nil }
+            }
+        }
+        return String(decoding:out,as:UTF8.self)
+    }
+
     static func convertIndent(_ source:String,width:Int,tabs:Bool) -> String? {
         guard [2,4,8].contains(width) else { return nil }
         var input = source
@@ -67,6 +115,9 @@ struct RowTools {
 
     static func apply(_ action:RowAction,to source:String,comment:String? = nil,width:Int = 4,columns:[String]? = nil,unique:Bool = false) -> String? {
         if action.convertsIndent && comment == nil {
+            if action == .expandAll || action == .compactAll {
+                return convertTabStops(source,width:width,compact:action == .compactAll)
+            }
             return convertIndent(source,width:width,tabs:action == .toTabs)
         }
         let bytes = Array(source.utf8)
@@ -160,7 +211,7 @@ struct RowTools {
             case .adjacent: order.removeAll { $0 > 0 && part($0).elementsEqual(part($0-1)) }
             case .empty: order.removeAll { rows[$0].body.isEmpty }
             case .blank: order.removeAll { left(rows[$0].body) == rows[$0].body.upperBound }
-            case .left,.right,.both,.toSpaces,.toTabs: break
+            case .left,.right,.both,.toSpaces,.toTabs,.expandAll,.compactAll: break
             }
         }
         if unique {

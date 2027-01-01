@@ -319,3 +319,9 @@ Use **Copy Relative Path** to share a reference such as `Sources/Editor.swift` w
 Literal and extended searches without replacement reuse a single prefix table across files. For ASCII text and patterns up to 65,536 bytes, whole-word checks include letters, digits and underscores. Characters just outside the selection still affect whether a word is complete. Unicode text, regexes and replacements use ICU.
 
 Run `bash Source/check.sh` on an unlocked Mac. The WORD SEARCH check compares match ranges against ICU, then times both paths on 5.8 MB of repeated ASCII code. It checks the total count (400,000) and the first 5,000 result ranges. This measures in-memory search, not disk access or window rendering.
+
+### Convert tabs throughout a line
+
+Use **Format → Tabs to Spaces (Entire Lines)** or **Spaces to Tabs (Entire Lines)**. In Emacs mode use **M-x** and enter `untabify` or `tabify`. Select lines first, or leave the selection empty to process the document. Paged files require a selection. Unlike the leading indentation commands, these also change whitespace inside strings and tables.
+
+Stops use the current indentation width (2, 4 or 8). Each Unicode grapheme counts as one logical column, not its rendered pixel width. Compression keeps single spaces and existing tabs. Use ⌘Z to undo.

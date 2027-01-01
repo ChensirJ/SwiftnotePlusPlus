@@ -80,6 +80,8 @@ extension NSMenuItem {
             switch RowAction.allCases[tag] {
             case .asc: return "sort-lines"
             case .reverse: return "reverse-region"
+            case .expandAll: return "untabify"
+            case .compactAll: return "tabify"
             case .unique: return "delete-duplicate-lines"
             case .right: return "delete-trailing-whitespace"
             default: return nil
