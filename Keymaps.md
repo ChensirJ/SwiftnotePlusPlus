@@ -182,3 +182,21 @@ Both commands stop at line breaks and nonbreaking spaces. Neither modifies the c
 Try `2+` to move down two lines, `vge` to select back to the previous word end, or `dg_` to delete through the last nonblank character without removing trailing spaces.
 
 例如，`2+` 下移两行，`vge` 反向选择到前一词尾，`dg_` 删除到本行最后一个非空白字符并保留尾随空格。
+
+## Vim line commands · Vim 行命令
+
+Use **:** in Normal or Visual mode. Without an address the command acts on the current line or the lines touched by the Visual selection. The commands operate on an ordinary single-buffer document, not paged files or multiple cursors.
+
+普通模式或可视模式下按 **:**。省略范围时，处理当前行或可视选区所涉及的整行。分块文件和多光标状态不支持这些命令。
+
+| Command | English | 中文 |
+|---|---|---|
+| `:2,4delete` | Delete lines 2 through 4. Undo with ⌘Z. | 删除第 2 至 4 行，用 ⌘Z 撤销。 |
+| `:.,$yank a` | Copy the current line through the last line to register a. Use `"ap` to paste. | 将当前行至末行复制到寄存器 a，按 `"ap` 粘贴。 |
+| `:%y` | Yank all lines into the unnamed register. | 将全文逐行复制到无名寄存器。 |
+| `:2,3d 2` | A count starts at the final address: delete lines 3 and 4. | 计数从范围末行开始，即删除第 3、4 行。 |
+| `:d _` | Delete without changing the registers. | 删除当前行，不改写寄存器。 |
+
+Use lowercase letters to write registers and uppercase letters to append. These registers are local to the editor, not the macOS clipboard.
+
+小写字母写入寄存器，大写字母追加。寄存器仅属于当前编辑器，不影响 macOS 剪贴板。

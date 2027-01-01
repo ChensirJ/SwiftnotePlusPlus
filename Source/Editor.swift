@@ -315,6 +315,7 @@ extension Editor {
                 if !doc.setVimOptions(value.dropFirst(name.count)) { NSSound.beep() }
                 return
             }
+            if executeLineCommand(value,doc:doc) { return }
             if value.contains("sort") { vimSort(value,doc:doc); return }
             switch value {
             case "Commands": doc.showPalette(nil); return

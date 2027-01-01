@@ -485,3 +485,61 @@ extension Editor {
         return around ? r : NSRange(location:r.location+1,length:r.length-2)
     }
 }
+
+extension Editor {
+    private static let lineCommand = try! NSRegularExpression(pattern:
+        #"^(%|'<,'>|(?:[0-9]+|[.$])(?:,(?:[0-9]+|[.$]))?)?\h*(d(?:elete)?|y(?:ank)?)(?:\h+([a-zA-Z_]))?(?:\h+([0-9]+))?\z"#)
+
+    func executeLineCommand(_ input:String,doc:Note) -> Bool {
+        let raw = input as NSString
+        guard raw.length <= 256, let match = Self.lineCommand.firstMatch(in:input,range:span(0,raw.length)) else { return false }
+        func field(_ n:Int) -> String? {
+            let r = match.range(at:n)
+            return r.location == NSNotFound ? nil : raw.substring(with:r)
+        }
+        func invalid() -> Bool {
+            doc.statusMessage(ui("行范围无效或文档正忙，未执行","Invalid line range or document busy. No action taken."))
+            return true
+        }
+        let deleting = field(2)!.hasPrefix("d")
+        guard doc.pages == nil, multi.isEmpty, !transforming, !hasMarkedText(),
+              !tape.playing, !deleting || isEditable else { return invalid() }
+        let selection = selectedRange()
+        let length = backing.length
+        guard length > 0 else { return true }
+        // A terminal newline belongs to the preceding line, not a new Ex address.
+        let last = row(at:previous(length)).start
+        let current = min(last,row(at:selection.location).start)
+        func position(_ token:Substring) -> Int? {
+            if token == "." { return current }
+            if token == "$" { return last }
+            guard let n = Int(token), n > 0, let pos = doc.offset(line:n), pos <= last else { return nil }
+            return pos
+        }
+        var first = current, end = current
+        switch field(1) ?? (vim.anchor == nil ? "." : "'<,'>") {
+        case "%": first = 0; end = last
+        case "'<,'>":
+            guard selection.length > 0 else { return invalid() }
+            first = row(at:selection.location).start
+            end = row(at:previous(NSMaxRange(selection))).start
+        case let address:
+            let parts = address.split(separator:",")
+            guard let a = position(parts[0]), let b = position(parts.last!), a <= b else { return invalid() }
+            first = a; end = b
+        }
+        if let count = field(4) {
+            guard let n = Int(count), n > 0, n <= Int32.max else { return invalid() }
+            first = end
+            end = min(last,doc.offset(line:doc.position(first).0+n-1) ?? last)
+        }
+        let area = span(first,row(at:end).end)
+        vim.selectedRegister = field(3)
+        operate(deleting ? "d" : "y",area,lines:true,origin:selection.location)
+        if deleting && backing.length < length && backing.length > 0 {
+            cursor(nonblank(row(at:min(first,previous(backing.length)))))
+        }
+        refresh()
+        return true
+    }
+}
