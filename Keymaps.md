@@ -170,3 +170,15 @@ Use one of **n**, **f**, **i** or none. **u** removes adjacent duplicate lines a
 Both commands stop at line breaks and nonbreaking spaces. Neither modifies the clipboard.
 
 两个命令都不会跨越换行或不换行空格，也不会改写剪贴板。
+
+## Vim word and line motions · Vim 词尾与行内移动
+
+| Keys | English | 中文 |
+|---|---|---|
+| `ge` / `gE` | Move to the previous word end. Use `gE` to keep punctuation inside a whitespace-delimited WORD. | 移到前一个词尾。用 `gE` 时只按空白分词，标点不拆分。 |
+| `+` / `-` | Move to the first nonblank character of the next / previous line. | 移到下一行或上一行的首个非空白字符。 |
+| `_` / `g_` | Move to the first / last nonblank character. Counts include the current line. | 移到首个或末个非空白字符，计数包含当前行。 |
+
+Try `2+` to move down two lines, `vge` to select back to the previous word end, or `dg_` to delete through the last nonblank character without removing trailing spaces.
+
+例如，`2+` 下移两行，`vge` 反向选择到前一词尾，`dg_` 删除到本行最后一个非空白字符并保留尾随空格。

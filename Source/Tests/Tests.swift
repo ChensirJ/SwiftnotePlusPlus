@@ -2,6 +2,7 @@ import Cocoa
 func testEditor() throws {
     testSelectionCodec()
     testRangeSort()
+    testVimMotions()
     testJoinCommands()
     testBookmarkEditing()
     testMap()

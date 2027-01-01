@@ -50,7 +50,17 @@ extension Editor {
     func word(_ from:Int,_ key:String) -> Int {
         var i = from
         let n = backing.length, wide = key == key.uppercased()
-        if key.lowercased() == "b" {
+        if key == "ge" || key == "gE" {
+            let whole = key == "gE"
+            if i < n {
+                let current = kind(i,wide:whole)
+                while i > 0 && kind(previous(i),wide:whole) == current { i = previous(i) }
+            }
+            while i > 0 {
+                i = previous(i)
+                if kind(i,wide:whole) != 0 { break }
+            }
+        } else if key.lowercased() == "b" {
             while i > 0 && kind(previous(i),wide:wide) == 0 { i = previous(i) }
             guard i > 0 else { return i }
             let first = kind(previous(i),wide:wide)
@@ -74,7 +84,7 @@ extension Editor {
         return range.location == NSNotFound ? line.content : range.location
     }
 
-    private func vimMotion(_ key:String,from p:Int,count:Int,explicit:Bool) -> Int? {
+    private func vimMotion(_ key:String,from p:Int,count:Int,explicit:Bool,operating:Bool) -> Int? {
         let line = row(at:p)
         var q = p
         switch key {
@@ -86,6 +96,16 @@ extension Editor {
                 else { break }
             }
         case "j","k": q = vertical(p,by:key == "j" ? count : -count)
+        case "+","-","_":
+            let delta = key == "_" ? count - 1 : (key == "+" ? count : -count)
+            q = nonblank(row(at:vertical(p,by:delta)))
+        case "g_":
+            let target = row(at:vertical(p,by:count-1))
+            q = target.content
+            while q > target.start {
+                q = previous(q)
+                if kind(q,wide:false) != 0 { break }
+            }
         case "0": q = line.start
         case "^": q = nonblank(line)
         case "$": q = row(at:vertical(p,by:count-1)).content
@@ -94,10 +114,13 @@ extension Editor {
                 q = document.offset(line:count) ?? backing.length
             } else { q = key == "gg" ? 0 : backing.length }
             q = nonblank(row(at:q))
-        case "w","b","e","W","B","E":
+        case "w","b","e","W","B","E","ge","gE":
             for _ in 0..<count {
                 let dest = word(q,key)
-                if dest == q { break }
+                if dest == q {
+                    if operating && (key == "ge" || key == "gE") { cursor(q); return nil }
+                    break
+                }
                 q = dest
             }
         default: return nil
@@ -342,11 +365,15 @@ extension Editor {
             operate(op,span(line.start,last.end),lines:true,origin:p)
             return
         }
-        if var q = vimMotion(motion,from:p,count:n,explicit:explicit) {
+        if var q = vimMotion(motion,from:p,count:n,explicit:explicit,operating:!op.isEmpty) {
             if !op.isEmpty {
-                if ["j","k","G","gg"].contains(motion) {
+                if ["j","k","G","gg","+","-","_"].contains(motion) {
                     let range = span(row(at:min(p,q)).start,row(at:max(p,q)).end)
                     operate(op,range,lines:true,origin:p)
+                } else if ["ge","gE","g_"].contains(motion) {
+                    let high = max(p,q)
+                    let end = high < row(at:high).content ? next(high) : high
+                    if end > min(p,q) { operate(op,span(min(p,q),end),lines:false,origin:p) }
                 } else {
                     if motion == "e" || motion == "E" { q = next(q) }
                     if (motion == "w" || motion == "W") && q > p {
