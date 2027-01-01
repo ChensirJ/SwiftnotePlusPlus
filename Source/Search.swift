@@ -158,12 +158,29 @@ final class SearchTask {
         return fail
     }
 
+    // A query containing only these uncased scalars has the same matches
+    // with or without case folding. Do not infer this from lowercased() alone:
+    // e.g. "ss" can also match ß. Mixed scripts stay on ICU.
+    static func caseInvariantLiteral(_ query:String) -> Bool {
+        query.unicodeScalars.allSatisfy { scalar in
+            switch scalar.value {
+            case 0...64,91...96,123...127,0x200D,0x3000...0x303F,
+                 0x3400...0x4DBF,0x4E00...0x9FFF,0xFE0E...0xFE0F,
+                 0xFF01...0xFF20,0xFF3B...0xFF40,0xFF5B...0xFF65,
+                 0x1F300...0x1FAFF,0x20000...0x2A6DF:
+                return true
+            default: return false
+            }
+        }
+    }
+
     // NSString ranges, page ownership and the line map use UTF-16 offsets.
     // Carry the partial match across blocks, including split surrogate pairs.
     private lazy var exactPlan:([UInt16],[Int])? = {
-        guard options.mode != .regex, options.sensitive, !options.words else { return nil }
+        guard options.mode != .regex, !options.words else { return nil }
         let query = options.mode == .extended ? SearchSpec.unescape(options.query) : options.query
-        guard !query.isEmpty, query.utf16.count <= 65536 else { return nil }
+        guard !query.isEmpty, query.utf16.count <= 65536,
+              options.sensitive || Self.caseInvariantLiteral(query) else { return nil }
         let needle = Array(query.utf16)
         return (needle,Self.prefixTable(needle))
     }()

@@ -46,6 +46,29 @@ func testWordSearch() throws {
             }
         }
     }
+    var foldedChecks = 0
+    let samples = ["中文中文。中文？📖中👩‍💻𠀀", "k K K s S ſ ß SS Straße STRASSE Σ σ ς Ａ ａ",
+                   "中a 中A 中文\t📖\r\n中文？", String(repeating:"中",count:16383)+"📖中中文"]
+    for query in ["中文","中文？","📖中","中👩‍💻","𠀀","。","👩‍💻","中a","k","ss","s","straße","σ","Ａ",#"\t📖"#] {
+        for words in [true,false] {
+            let spec = SearchSpec(query:query,mode:.extended,sensitive:false,words:words)
+            let reference = try spec.compile()
+            let task = try SearchTask(spec)
+            for text in samples {
+                for start in [0,1] {
+                    let area = NSRange(location:start,length:text.utf16.count-start)
+                    let expected = reference.matches(in:text,options:[.withTransparentBounds,.withoutAnchoringBounds],range:area).map(\.range)
+                    let before = task.result.hits.count
+                    try task.scan(SearchSource(text,range:area))
+                    verify(task.result.hits.dropFirst(before).map(\.range) == expected)
+                    foldedChecks += 1
+                }
+            }
+        }
+    }
+    verify(SearchTask.caseInvariantLiteral("中文 123，📖👩‍💻"))
+    verify(!SearchTask.caseInvariantLiteral("中文ß") && !SearchTask.caseInvariantLiteral("中文k"))
+    print("PASS DEFAULT UNICODE ICU comparisons",foldedChecks,"CJK, ZWJ, supplementary planes and case-fold fallback")
     let longQuery = String(repeating:"文",count:35000)+"中"
     let longTask = try SearchTask(SearchSpec(query:longQuery,sensitive:true))
     try longTask.scan(SearchSource("🙂"+longQuery))
