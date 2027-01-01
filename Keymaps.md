@@ -1,8 +1,8 @@
 # Vim options · Vim 设置
 
-Unreleased source based on the 0.20.0 development preview. From this directory run `bash Source/build.sh` then `bash Source/check.sh`. In Vim normal mode press **:** and enter a command with or without the leading colon. Options are local to this document. Unknown values reject the entire list.
+From this directory run `bash Source/build.sh` then `bash Source/check.sh`. In Vim normal mode press **:** and enter a command with or without the leading colon. Options are local to this document. Unknown values reject the entire list.
 
-基于 0.20.0 开发预览版的未发布源码。可在本目录依次运行 `bash Source/build.sh` 和 `bash Source/check.sh`。Vim 普通模式按 **:**，输入命令，可省略开头的冒号。设置只影响当前文档，遇到不支持的参数时整条设置不生效。
+可在本目录依次运行 `bash Source/build.sh` 和 `bash Source/check.sh`。Vim 普通模式按 **:**，输入命令，可省略开头的冒号。设置只影响当前文档，遇到不支持的参数时整条设置不生效。
 
 | Command | English | 中文 |
 |---|---|---|
@@ -159,3 +159,14 @@ Use one of **n**, **f**, **i** or none. **u** removes adjacent duplicate lines a
 **⇧⌘J** / Vim **J** · Join Lines / 合并行 · **gJ** Remove Line Breaks / 仅移除换行 · **VjjgJ** join three selected lines verbatim / 原样合并三行
 
 **⌥⌘F → ⌘C** · Copy selected search results / 复制所选搜索结果 · **↩** Go to first selected match / 跳到首个选中项
+
+## Emacs spacing · Emacs 空白编辑
+
+| Shortcut | English | 中文 |
+|---|---|---|
+| ⌥Space | Replace adjacent spaces and tabs with one space, inserting it if needed. | 把光标两侧连续的空格和制表符合并为一个空格；没有则插入。 |
+| ⌥\ | Delete adjacent spaces and tabs. | 删除光标两侧连续的空格和制表符。 |
+
+Both commands stop at line breaks and nonbreaking spaces. Neither modifies the clipboard.
+
+两个命令都不会跨越换行或不换行空格，也不会改写剪贴板。

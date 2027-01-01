@@ -96,7 +96,7 @@ extension Editor {
             return true
         }
         if !e.chord && ((ctrl && meta && ["f","b","k"," "].contains(key)) || (ctrl && !meta && ["a","b","d","e","f","g","h","k","n","o","p","t","w","y"," ","@"].contains(key)) ||
-                         (meta && !ctrl && ["f","b","d","w","y","<",">","u","l","c","t","^","{","}","h"].contains(key))) {
+                         (meta && !ctrl && ["f","b","d","w","y","<",">","u","l","c","t","^","{","}","h"," ","\\"].contains(key))) {
             capture(.emacs(key,mods,code))
         }
         if !(meta && key == "y") { e.lastYank = nil }
@@ -221,6 +221,24 @@ extension Editor {
             if key == ";" { toggleLineComment(nil); return true }
             if code == 51 { kill(span(word(p,"b"),p),backward:true); return true }
             switch key {
+            case " ","\\":
+                // Work in UTF-16 offsets; stop at line endings and nonbreaking spaces.
+                let text = backing
+                func horizontal(_ i:Int) -> Bool {
+                    let c = text.character(at:i)
+                    return c == 32 || c == 9
+                }
+                var start = p, end = p
+                while start > 0 && horizontal(start - 1) { start -= 1 }
+                while end < text.length && horizontal(end) { end += 1 }
+                let target = key == " " ? " " : ""
+                e.cancel()
+                if (start == end && target.isEmpty) ||
+                    (end == start + 1 && !target.isEmpty && text.character(at:start) == 32) {
+                    cursor(end)
+                } else {
+                    replace(span(start,end),with:target,caret:start + target.utf16.count)
+                }
             case "{","}": go(paragraphBoundary(p,backward:key == "{"))
             case "h":
                 let extending = e.mark != nil && r.length > 0

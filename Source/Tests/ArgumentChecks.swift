@@ -11,6 +11,20 @@ func testEmacsArguments() throws {
             windowNumber:t.window!.windowNumber,context:nil,characters:k,charactersIgnoringModifiers:k,isARepeat:false,keyCode:0)!
         t.keyDown(with:event)
     }
+    let spaced = "🙂 \t  中\r\n\t \u{a0}x"
+    t.string = spaced; t.cursor(4)
+    key(" ",.option)
+    verify(t.string == "🙂 中\r\n\t \u{a0}x" && t.selectedRange().location == 3)
+    t.undoManager?.undo()
+    verify(t.string == spaced)
+    t.cursor(10); key("\\",.option)
+    verify(t.string == "🙂 \t  中\r\n\u{a0}x" && t.selectedRange().location == 9)
+    key("\\",.option)
+    verify(t.selectedRange().location == 9 && t.backing.length == 11)
+    t.cursor(0); key(" ",.option); key(" ",.option)
+    verify(t.string.hasPrefix(" 🙂") && t.selectedRange().location == 1)
+    t.undoManager?.removeAllActions()
+    print("PASS EMACS SPACING tabs, CRLF, NBSP, emoji, undo and idempotence")
     let source = "🙂中\r\nabc\r\nxyz\r\nend"
     t.string = source; t.cursor(0)
     key("u"); key("3",[]); key("n")
