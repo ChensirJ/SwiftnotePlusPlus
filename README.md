@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.52</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.53</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -281,3 +281,7 @@ This is not an undo history or a backup. Unsaved text is never stored. Untitled 
 Use **File → Save All** (**⌥⇧⌘S**), Vim **:wa** or **:wall**, or search for **save-all-buffers** with ⌘K or Emacs M-x. macOS asks where to save untitled documents. Each document saves independently, so cancelling a dialog does not undo earlier saves. Unchanged files are skipped.
 
 Save All is unavailable during session restoration, in an MCP editor process, or while a document is shared. Finish any active input composition, sheet or running edit in a changed document before trying again.
+
+### Join lines with or without spaces
+
+**⇧⌘J** joins lines and trims leading spaces and tabs from the following lines. **Edit → Remove Line Breaks** preserves indentation and adds no spaces. Both operate on whole lines. With no selection or only one line selected, the next line is joined. A final newline by itself is preserved. In Vim, use **J**, **gJ**, a count such as **3gJ**, or select lines with **V** first.

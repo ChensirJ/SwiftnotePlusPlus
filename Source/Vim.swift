@@ -329,6 +329,10 @@ extension Editor {
         v.count = 0
         v.outer = 0
         let line = row(at:p)
+        if op.isEmpty && (motion == "J" || motion == "gJ") {
+            joinRows(count:max(2,n),raw:motion == "gJ",selection:isVisual)
+            return
+        }
         if isVisual && ["y","d","c","x",">","<"].contains(key) {
             operate(key == "x" ? "d" : key,selected,lines:v.linewise,origin:selected.location)
             return
@@ -389,7 +393,6 @@ extension Editor {
             }
             operate(key == "s" ? "c" : "d",selected.length > 0 ? selected : span(p,q),lines:false,origin:p)
         case "p","P": put(before:key == "P",count:n,position:p)
-        case "J": joinRows(count:max(2,n))
         case "u": undoManager?.undo()
         case "/": showFind()
         case "n": findAction(2)

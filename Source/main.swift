@@ -156,6 +156,7 @@ _ = edit.bind(ui("减少缩进","Outdent"),"outdentLines:","[")
 _ = edit.bind(ui("复制当前行","Duplicate Line"),"duplicateLines:","D")
 _ = edit.bind(ui("删除当前行","Delete Line"),"deleteLines:","K")
 _ = edit.bind(ui("合并行","Join Lines"),"joinSelected:","J")
+_ = edit.bind(ui("仅移除换行","Remove Line Breaks"),"joinRaw:","")
 for (i,title) in [ui("向上移动行","Move Line Up"),ui("向下移动行","Move Line Down")].enumerated() {
     let key = String(UnicodeScalar(i == 0 ? NSUpArrowFunctionKey : NSDownArrowFunctionKey)!)
     let item = edit.bind(title,"moveLines:",key)

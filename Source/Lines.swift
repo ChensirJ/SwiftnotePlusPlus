@@ -30,20 +30,38 @@ extension Editor {
         }
     }
 
-    func joinRows(count:Int) {
-        let start = selectedRange().location
-        let first = row(at:start)
+    func joinRows(count:Int,raw:Bool = false,selection:Bool = false) {
+        guard isEditable, !hasMarkedText(), multi.isEmpty, !transforming else { return }
+        let range = selectedRange()
+        let first = row(at:range.location)
+        let stop = selection && range.length > 0 ? previous(NSMaxRange(range)) : nil
         var last = first
         var value = backing.substring(with:first.body)
-        for _ in 1..<count {
-            guard last.end > last.content else { break }
+        var joined = 0
+        // The virtual line after a final terminator is not a join target.
+        while last.end > last.content && last.end < backing.length {
+            if let stop {
+                if joined > 0 && last.end > stop { break }
+            } else if joined+1 >= count { break }
             last = row(at:last.end)
-            let next = backing.substring(with:last.body).drop(while: { $0 == " " || $0 == "\t" })
-            if !next.isEmpty && !value.isEmpty && value.last?.isWhitespace != true { value += " " }
-            value += next
+            let body = backing.substring(with:last.body)
+            if raw { value += body }
+            else {
+                let next = body.drop(while:{ $0 == " " || $0 == "\t" })
+                if !next.isEmpty && !value.isEmpty && value.last?.isWhitespace != true { value += " " }
+                value += next
+            }
+            joined += 1
         }
-        guard first.start != last.start else { return }
-        replace(span(first.start,last.content),with:value,caret:first.content)
+        guard joined > 0 else { return }
+        vim.reset()
+        emacs.cancel()
+        let position = first.content-first.start
+        let result = value as NSString
+        // A join may combine a base and a mark into one grapheme.
+        let offset = position < result.length ? result.rangeOfComposedCharacterSequence(at:position).location : position
+        replace(span(first.start,last.content),with:value,caret:first.start+offset)
+        undoManager?.setActionName(raw ? ui("仅移除换行","Remove Line Breaks") : ui("合并行","Join Lines"))
     }
 
     @objc func duplicateLines(_ sender:Any?) {
@@ -65,19 +83,8 @@ extension Editor {
 
     @objc func indentLines(_ sender:Any?) { indent(selectedRange(),reverse:false,preserve:true) }
     @objc func outdentLines(_ sender:Any?) { indent(selectedRange(),reverse:true,preserve:true) }
-    @objc func joinSelected(_ sender:Any?) {
-        let r = selectedRange()
-        if r.length == 0 { joinRows(count:2); return }
-        let last = previous(NSMaxRange(r))
-        var i = r.location, n = 1
-        while i < last {
-            let end = row(at:i).end
-            if end <= i || end > last { break }
-            i = end
-            n += 1
-        }
-        joinRows(count:max(n,2))
-    }
+    @objc func joinSelected(_ sender:Any?) { joinRows(count:2,selection:true) }
+    @objc func joinRaw(_ sender:Any?) { joinRows(count:2,raw:true,selection:true) }
 
     @objc func moveLines(_ item:NSMenuItem) {
         let down = item.tag == 1

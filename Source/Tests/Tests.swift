@@ -2,6 +2,7 @@ import Cocoa
 func testEditor() throws {
     testSelectionCodec()
     testRangeSort()
+    testJoinCommands()
     testMap()
     testSyntax()
     try testOpenTypes()

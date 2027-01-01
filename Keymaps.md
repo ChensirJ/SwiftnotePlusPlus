@@ -155,3 +155,5 @@ Use one of **n**, **f**, **i** or none. **u** removes adjacent duplicate lines a
 **⇧⌘T** · Reopen Last Closed File / 重新打开上次关闭的文件
 
 **⌥⇧⌘S** · Vim **:wa** / **:wall** · Emacs **M-x save-all-buffers** · Save All / 全部保存
+
+**⇧⌘J** / Vim **J** · Join Lines / 合并行 · **gJ** Remove Line Breaks / 仅移除换行 · **VjjgJ** join three selected lines verbatim / 原样合并三行
