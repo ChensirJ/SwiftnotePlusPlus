@@ -284,6 +284,7 @@ extension Note {
         switch item.action {
         case #selector(copyFileLocation(_:)): return canCopyLocation(item)
         case #selector(revealFile(_:)): return localFile != nil
+        case #selector(cutMarkedRows(_:)), #selector(pasteMarkedRows(_:)): return canEditMarkedRows
         case #selector(convertSelection(_:)): return canConvertSelection
         case #selector(toggleMarkdownTasks(_:)): return (active == .markdown || reader != nil) && pages == nil && editor.isEditable && editor.backing.length <= 262144
         case #selector(toggleReaderFollow(_:)):

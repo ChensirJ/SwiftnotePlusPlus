@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.53</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.54</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -285,3 +285,9 @@ Save All is unavailable during session restoration, in an MCP editor process, or
 ### Join lines with or without spaces
 
 **⇧⌘J** joins lines and trims leading spaces and tabs from the following lines. **Edit → Remove Line Breaks** preserves indentation and adds no spaces. Both operate on whole lines. With no selection or only one line selected, the next line is joined. A final newline by itself is preserved. In Vim, use **J**, **gJ**, a count such as **3gJ**, or select lines with **V** first.
+
+### Edit bookmarked lines
+
+Use **⌘B** on each target line. In **Search**, choose **Cut Bookmarked Lines** to copy the marked rows in document order and remove them. A failed clipboard write leaves the document untouched. **Replace Bookmarked Lines with Clipboard Line** repeats one nonempty plain-text line at every bookmark, preserving each original line ending. Copy the text without its trailing newline. The combined replacement is limited to 8,388,608 UTF-16 units.
+
+**⌘Z** restores the previous text and bookmarks together, not the clipboard. These edits are unavailable in paged mode, during macro recording or playback, or with multiple cursors.

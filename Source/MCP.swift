@@ -227,7 +227,7 @@ final class MCPServer {
         switch method {
         case "initialize":
             initialized = true
-            return success(["protocolVersion":"2025-06-18","capabilities":["tools":Object()],"serverInfo":["name":"Swiftnote++","version":"0.21.0-dev.53"]])
+            return success(["protocolVersion":"2025-06-18","capabilities":["tools":Object()],"serverInfo":["name":"Swiftnote++","version":"0.21.0-dev.54"]])
         case "ping": return success([:])
         default: break
         }

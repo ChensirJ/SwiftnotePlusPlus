@@ -1,3 +1,4 @@
+fc11d9d3a05d1fc943d7ee56ead73b41d9a2470d88569a31d8014f5e910eed99  BookmarkEdit.swift
 82ad975bd9c801a1219ac3d69468eb93a9bf0fa97b8a52bca02385d660b3319c  Bookmarks.swift
 1ff47d8c5340290e2a6d7d8b26e7435fdc5f4beebfba7e4b39be7173890256d1  CenteredRow.swift
 b8a649ad7556f0801c8d266b028978c28059fcb483ebde6f98d7ccc3f2ae07a7  CommandPalette.swift
@@ -23,7 +24,7 @@ fee2a22f16f79f6fb1e74e9bff5d1862e7723d5073fd1ec9882900b3d4c7cadc  Format.swift
 5fe9f4d51925095f2a3c1125cd02061e8c84fc7eaa81c1dc776d996c71d43e50  Lines.swift
 47ead69236668edffb1695b709f12cf0e9ac004de8088705347c1bdf7f3d22eb  Localization.swift
 0591dec4f9d6ed5ff73823fd27c5b72cc0f7004f41e09fdf00ed35d60260a1dc  Location.swift
-1f3b648c8e82fa6ee92e31b4babe9437444e36d3653566945d5c0b6f6700fc22  MCP.swift
+af4c54c129553fcf2af1c8aa047667ff55bfaa116e4f599e0b98c7e255a6b3cb  MCP.swift
 83b061317603dd3b2b03d10747b7d4058e9b90f1aeb0338ae1779e148ffc83eb  MCPPositions.swift
 2704c768c6e144a90513a874b65ac3749117b4e169aae5735a29d021c8b4620c  MacroFile.swift
 5d8bcb8e51c7fa96aba8a79ea331ae15660894137a2b384195b4633104e2ffe3  Macros.swift
@@ -34,7 +35,7 @@ fee2a22f16f79f6fb1e74e9bff5d1862e7723d5073fd1ec9882900b3d4c7cadc  Format.swift
 5fa7d7fcc5831ac0375eb56702792aee787150e4daa6a0e2118f32238d108700  MarkdownTasks.swift
 8a00b0e5b1f8fb643b7f3aaa6a511f40f33bce8ac7632ebdc41198fa06894743  Markup.swift
 662ef676d7316562faf9f2ed0ce02fb3d5e9c84875faad0c15d422fbb664d9e9  MultiCursor.swift
-17ed63c627b8f6fab0fdc1ea059880bde613755adee70d622410a76c92a6b1be  Note.swift
+4a75f8755fecc810f612d8872f3531300da2da5d7e388cdc6e980496414758d6  Note.swift
 239f64ba6b98a9992b03925f8db22de9d68bd4705c3705db492004aba845fc07  NumberSeries.swift
 bb3b1a2a6250128bf33c987dbd37e7d501c898c30c7608bc231b356a7c213ffc  NumericSort.swift
 7dcd060d7771fb432e948250b13f74636804d3141f2cc0b19352dfe74664aa3d  PageBar.swift
@@ -66,8 +67,9 @@ a40504a00a9242f85e81bc4dfd5744ab7c3bc4efcf408aa24db66ade4e8fd8db  Vim.swift
 145b47a199bd688955909ada52e9f2b4329348987bfe8db95a00b6c2e3ccfc02  VimOptions.swift
 abd4f3ecffe24e2f0b551bb0014af51f8946dc0742fba5173510863ed1f065e3  VimSort.swift
 e4cc30cfe300f4e6f0a80468624ef215efbb2be9a1523399857c79d81bf8dfc5  Workspace.swift
-4c88111c9e9957d8d1d4250a2a9bc14aba90cf2013ebb8cb65653566fde9af44  main.swift
+2a90e6bce73f30614854294f259149423452b3701bc119f4fbea111d48c825c2  main.swift
 da3a232e3a821c17cb7fc95a4f210d676034986a08c25442cb4f722e47841d61  Tests/ArgumentChecks.swift
+377e6ba739fe1b40a200c120d6cbdaa0b96651ef42ad11fca2d52e3259f688a2  Tests/BookmarkEditChecks.swift
 033794580f05529de65a0bd3011098151cfc3c3b397763e3976fa3f05ebbd266  Tests/BoundaryChecks.swift
 9f50bc12993e4bf50d83c92c571548610863521020defda40de36c4ffde3b871  Tests/CodecChecks.swift
 b9e1e6f39dd500eed0b234d3cebd3d32051d31e1f2da6c8dd7c4201f3aa3bad2  Tests/ColumnSortChecks.swift
@@ -118,21 +120,22 @@ b4e5149ced420546bebc472aa459a11ac055d60433fba42c71d3a196bdef937b  Tests/SeriesCh
 1d7dff9f6f7fda35fda1dbc6b7f4b851de45f4529666c939f930f00129151115  Tests/SwitcherChecks.swift
 e17dd80718a753afbe59abe7cd93a49e7bc8980b1a8905f43b2bef7932b5738c  Tests/SymbolChecks.swift
 96f0d0b582e3f56e891e7516f6adb0ad15116bd355f6f35ee428c8267fb49eae  Tests/TaskChecks.swift
-46d448d7e6ff248ac056a2ce356cabd70887dadea78b6e40ce5982b0204ac2ce  Tests/Tests.swift
+7ef6ede64fedd904745dcd52e3fca788586369a3f2d522777ee2e097bfe18149  Tests/Tests.swift
 6f61814f1c765c7aa6376bb78f3ca187b40fe924556bc9757e40f226a8efa8ea  Tests/TransportChecks.swift
 2a0937cb2b3256369d5cdcfa418692e224ba0360ff633d3ffa86854ac628b563  Tests/TransposeChecks.swift
 d32f301e3eac1a2b99e31f7819e9015f05457ce38d50b5dfdafb597ff7ca776a  Tests/VimMarkChecks.swift
 2c01f6d2fe130de5d29715f5c97bb059587aa8788687ac38fd389fa446b5ab14  Tests/VimOptionsChecks.swift
 ca6e09e15ec141f93980ac2d8fe12524a6395cf5539330ea16b7c2fa8bfc1a49  Tests/WorkspaceChecks.swift
 c02d2d903cbd23dfc824ff7d87f178232f161f16419d93179b03101afbb1a377  Examples/Comment.snmacro
-6509af0ce7da3a47b9700ca220171fe9b81cbe011aeeca7de3fb13b6659837df  Info.plist
+55e402621bcd92436f6c1a5cd7bed77e650dd6612368eb0c4ff57fdd9e3a3188  Info.plist
 bdb3a863cb2f1db69ddb6982b9f9339cd8f3e4d661d96f5191a5f89ef0cffb3a  Artwork/AppIcon.icns
-edbd729bdd428a200fe6212c008f0ca5b9136b6fb6e5179a2a94ab2fafa37139  ../Swiftnote++.app/Contents/MacOS/Swiftnote++
+59d7a2624500db0c7d7de3ddb7f72e84527c1e0336ce5a796116b1847a63b723  ../Swiftnote++.app/Contents/MacOS/Swiftnote++
 PASS release binary excludes self-test entry points
 PASS LOCALE English / 简体中文
 PASS CODEC Base64, percent, Unicode, CRLF, malformed, selection, menu and undo
 PASS RANGE SORT addresses, visual, percent, unique, 50000 rows, mixed endings, EOF, invalid and undo
 PASS JOIN Vim J/gJ, count, reversed Visual, combining mark, CRLF, final terminator, menu and undo
+PASS MARKED EDIT cut, isolated clipboard, failed write, stale anchors, replace, CRLF, emoji, EOF, undo and redo
 PASS line map: 300 differential edits, CRLF boundary, clear
 PASS language detection and tokens: .vimrc, init.el, SQL
 PASS RECENT menu empty, duplicate names, local files only, clear selector, real document open
@@ -146,15 +149,15 @@ PASS UTF-8/BOM, UTF-16LE/BE, CRLF Return, LF conversion, malformed input
 PASS TRANSPORT stdout/stderr EOF while child remains alive; final reply intact, stdin detached
 PASS CONTEXT Unicode, EOF, long line, bounded text, forbidden path, invalid arguments
 PASS STATS Unicode, CRLF, graphemes, snapshot cancellation, selection and native sheet
-PASS FAST COUNTS bytes 10800000 baseline ms [963.4475000202656, 946.5435416204855, 971.2968333624303] fast ms [12.50716659706086, 12.750874971970916, 12.42512499447912] median ratio 77.03163562614353
+PASS FAST COUNTS bytes 10800000 baseline ms [995.1595000457019, 1020.6092916196212, 967.1029166784137] fast ms [13.345833285711706, 12.098208302631974, 12.661416665650904] median ratio 78.5978004140299
 PASS POSITIONS Unicode, CRLF block boundary, empty lines, EOF, forbidden path, invalid columns
 PASS MCP EOF: owned clean window only; preserve reused, multiple, revoked, replaced, dirty and edited-then-undone sessions
 PASS MCP: handshake, read, scope, stale token, exact selection, replacement, replay, no disk write, undo, stop
 PASS SMART visible only, token boundaries, Vim, Lisp, Java, Unicode, render, no edits
 PASS INVIS native render off/on/off, menu validation, unchanged bytes, revision and undo
-PAINT 4000 Swift lines, 150 unchanged viewport calls ms 0.095791
+PAINT 4000 Swift lines, 150 unchanged viewport calls ms 0.095708
 PASS PAINT viewport repetition, syntax switch, same-length edit, undo, scroll to end and back
-PASS LOCATION macOS/Vim, Emacs prefix cancel, CRLF, UTF16 ranges, overflow, grapheme boundaries, 1000 lookups on 400k lines ms 0.748959
+PASS LOCATION macOS/Vim, Emacs prefix cancel, CRLF, UTF16 ranges, overflow, grapheme boundaries, 1000 lookups on 400k lines ms 0.794125
 PASS VIMSET prompt aliases, multi-option rollback, mode changes, indentation, view toggles, nohlsearch, unchanged text
 PASS SUBSTITUTE current, numeric, visual and whole ranges, first/global, count, groups, anchors, CRLF, undo, stale edit
 PASS VIM MARKS exact/line jumps, return, CRLF, emoji, edit tracking, undo, visual, operators and removal
@@ -173,14 +176,14 @@ PASS search literal, words, CRLF escapes, invalid regex, zero width, cancel, row
 PASS folder search recursion, filters, UTF-16LE, emoji offsets, symlink/binary skipped, unchanged disk
 PASS selection capture substitution, stale revision rejection, single undo, bookmark movement + wrap
 PASS bookmark inversion, remove/keep, mixed line endings, emoji, undo and redo with anchors
-PASS visible highlight pixels 1728
+PASS visible highlight pixels 1764
 PASS result navigation, wrap and highlight invalidation
 PASS multi-cursor: next/all/undo selection, 3-way input, Unicode backspace, CRLF, one undo, vertical insertion, delete, mode exit
 PASS RECTANGLE selection, reverse paste, row mismatch, short lines, tabs, CRLF, emoji, combining marks, undo, 4096 limit
 PASS SERIES preview, signed 64-bit, bases 2/8/10/16, repeat, overflow, stale guards, reversed columns, carets and undo
 PASS explorer async root, numeric sort, hidden + symlink exclusion, lazy expand, gutter, hide/show, refresh
 PASS FOLD LF + CRLF, physical rows, selection, save bytes, reveal, edit, undo, reset
-PASS ALLFOLDS levels, tabs, blanks, LF/CRLF/CR/LS, reveal, zM/zR, cancel on edit/unfold, 2400 folds ms 34.033417
+PASS ALLFOLDS levels, tabs, blanks, LF/CRLF/CR/LS, reveal, zM/zR, cancel on edit/unfold, 2400 folds ms 31.867334
 PASS CASE Vim gUiw/2guu/3~/visual u/g~iw; Emacs M-u/c/l; menu UTF16 selection and undo
 PASS OBJECTS Vim ciw/daw/y2i(/di(/ci-quote/vi)y/%/d%/2f1/;/,/dt1/2rz/zc/zo/za/zR; macOS select/jump; Emacs C-M-f/b/u/k and yank
 PASS MCP search_text exact UTF16 positions, multiline, 100+5 pagination, scope, bounds
@@ -197,14 +200,14 @@ PASS PREVIEW latest edit, heading, task, no URL actions or attachments, gutter r
 PASS CARD light/dark, isolated clipboard contains only code
 PASS MARKDOWN headings, fences, UTF16 offsets, colors, Vim ft=md, comments, MCP filtering
 PASS LINKED PREVIEW UTF16 table row, Option-click, long scroll, independent scroll, stale jump blocked
-PASS PANEL INDEX UTF16 120648 windows 363 original ms 15.676875016652048 index build ms 0.37441670428961515 indexed ms 0.013249926269054413 identical results, cancellation after 37 lines
+PASS PANEL INDEX UTF16 120648 windows 363 original ms 16.995458281598985 index build ms 0.3848333144560456 indexed ms 0.016874982975423336 identical results, cancellation after 37 lines
 PASS MARKDOWN TASKS click, stale guard, multi-row, CRLF, fenced example, selection and undo
 PASS LIST nested tasks, exit, undo, CRLF, numbering, Vim o, fenced code
 PASS TAG INPUT keyboard, caret, undo, HTML void, XML namespace, existing closer, comments, CDATA, literal edits
 PASS TAG OBJECTS automatic HTML, vit/vat, dit/dat, count, undo, empty cit
-PASS INDENT conversion 2/4/8, mixed separators, interior tabs, selection bookmarks undo/redo, stale width, 120k rows ms 3.57075
-PASS ROWTOOLS 16 actions, CRLF selection, undo, comments macOS/Vim/Emacs, stale async edit, 120k lines sort ms 11.0005
-PASS NUMERIC 100000 rows ms 13.010166585445404 all rows checked, 256 digits, stable ties, mixed endings, Vim selection, undo, menu
+PASS INDENT conversion 2/4/8, mixed separators, interior tabs, selection bookmarks undo/redo, stale width, 120k rows ms 3.658958
+PASS ROWTOOLS 16 actions, CRLF selection, undo, comments macOS/Vim/Emacs, stale async edit, 120k lines sort ms 12.1025
+PASS NUMERIC 100000 rows ms 13.804916641674936 all rows checked, 256 digits, stable ties, mixed endings, Vim selection, undo, menu
 PASS COLUMN SORT reversed rectangle, full rows, mixed endings, emoji, short rows, stable ties, undo, stale selection
 PASS BOUNDARY 459 full ICU differential searches; 884 cross-page hits, UTF8/BOM/LE/BE, empty patch, unsaved pages
 PASS WORKSPACE native reopen, mode/zoom/wrap/marks/selection/sidebar, existing + shortened + missing, malformed state, no body or MCP
@@ -217,7 +220,7 @@ PASS paging: BOM, CRLF, UTF8 edges, copy fallback, sparse variable patches, Save
 PASS UTF16 LE and BE paging, surrogate pairs, CRLF, interior FEFF, variable edit, malformed rejected
 PASS UTF32 BOM priority, both byte orders, Foundation byte parity, paging, save, invalid scalars and truncation
 PASS failed page decode leaves original page active
-PASS unsaved search across 130 pages ms 45.451125
+PASS unsaved search across 130 pages ms 43.011041
 PASS 65 MiB real file, all bytes checked, save and reopen, edits retained across page changes
 PASS streaming NSDocument second save retains patches and appends exact Unicode; permissions 480
 PASS visible gutter rows [1, 2]
@@ -225,8 +228,8 @@ PASS incremental line index
 PASS Emacs C-e
 PASS disk write
 PASS UTF8 BOM CRLF + Vim x
-10400000 bytes; decode ms 0.6139278411865234 through initial layout + paint ms 48.4999418258667
-index 400k ms 9.615208 10 prepend + last-line lookups ms 5.922
+10400000 bytes; decode ms 0.6870031356811523 through initial layout + paint ms 47.63996601104736
+index 400k ms 9.465459 10 prepend + last-line lookups ms 5.691166
 PASS launch 1 documents
 PASS CENTERED 24 labels, 8 complete rows
 PASS PALETTE search, run and undo

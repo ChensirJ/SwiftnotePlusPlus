@@ -4,7 +4,7 @@
   <p>为代码、笔记和大文本文件打造的原生 Mac 编辑器。</p>
   <p><a href="README.md">English</a> · <b>简体中文</b></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">下载最新版本</a> · <a href="#keys">快捷键</a> · <a href="#mcp">MCP</a> · <a href="#build">构建与测试</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.53</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.54</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -285,3 +285,9 @@ Emacs 模式按 **⌥X**（M-x），Vim 普通模式输入 **:Commands** 后回�
 ### 合并行或仅移除换行
 
 **⇧⌘J** 合并行时会移除后续行的行首空格和制表符，并按需添加空格。「编辑 → 仅移除换行」保留原有缩进，不添加空格。两种操作都按整行处理，没有选区或仅选中一行时合并下一行，文件末尾的换行符会保留。Vim 可用 **J**、**gJ**、**3gJ** 等计数命令，也可先按 **V** 选择多行。
+
+### 编辑书签行
+
+在目标行按 **⌘B** 添加书签。在「搜索」菜单选择「剪切书签行」，按文档顺序复制并移除这些行。剪贴板写入失败时不删除正文。「用剪贴板单行替换书签行」会把一行非空文本重复填入所有书签行，保留各行原有的换行符。复制时请勿选中末尾换行。替换文本总量上限为 8,388,608 个 UTF-16 单元。
+
+按 **⌘Z** 同时恢复原文和书签，不回退剪贴板。分页模式、宏录制或回放期间以及多光标状态下不可用。

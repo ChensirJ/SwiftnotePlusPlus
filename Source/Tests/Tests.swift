@@ -3,6 +3,7 @@ func testEditor() throws {
     testSelectionCodec()
     testRangeSort()
     testJoinCommands()
+    testBookmarkEditing()
     testMap()
     testSyntax()
     try testOpenTypes()
