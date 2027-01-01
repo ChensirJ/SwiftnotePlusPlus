@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.56</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.57</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -305,3 +305,9 @@ Press **⇧⌘F**, choose a folder and enter filters such as `Sources/**/*.swift
 - A bare pattern matches the file name at any depth. Paths containing a slash are relative to the chosen folder. A standalone `**` path component matches zero or more levels.
 - Separate alternatives with semicolons, commas or whitespace. Matching is case-sensitive. Prefix a file pattern with `!` to exclude it. Use `!build/` to skip a directory name anywhere or `!Sources/build/` for one relative directory.
 - Exclusions win. An empty field or exclusions alone start from all eligible files. Hidden files, packages and symlinks remain excluded. Searches never modify files on disk.
+
+### Work from the folder sidebar
+
+Open a folder with **⌥⌘O**. Right-click a directory and choose **Find in This Folder** to start a search there. On a file, **Find in Containing Folder** targets its parent. Right-click empty space below the tree for the root folder. Review the folder path and filter before pressing Return to search disk contents.
+
+Use **Copy Relative Path** to share a reference such as `Sources/Editor.swift` without including your home directory. **Copy Full Path** and **Reveal in Finder** are also available. In the tree, Return opens a file or toggles a directory.

@@ -24,11 +24,6 @@ if [[ "${SWIFTNOTE_GB_TEST:-0}" == "1" ]]; then
     exit 0
 fi
 "$testbin" --test
-open -n -W --stdout "$stage/launch.log" --stderr "$stage/launch.err" --env "SN_PALETTE=$stage/palette.png" "$stage/SwiftnoteTests.app" --args --launch-test
-cat "$stage/launch.err" "$stage/launch.log"
-grep -q '^PASS PALETTE ' "$stage/launch.log"
-test -s "$stage/palette.png"
-if [[ -n "${SN_PALETTE:-}" ]]; then cp "$stage/palette.png" "$SN_PALETTE"; fi
 cat > "$stage/requests" <<'JSON'
 {"jsonrpc":"2.0","method":"initialize","id":1,"params":{"protocolVersion":"2025-06-18","clientInfo":{"name":"smoke","version":"1"},"capabilities":{}}}
 {"jsonrpc":"2.0","method":"notifications/initialized"}
@@ -43,3 +38,9 @@ cat > "$stage/requests" <<'JSON'
 {"jsonrpc":"2.0","method":"tools/call","id":10,"params":{"name":"resolve_position","arguments":{"line":2,"column":5}}}
 JSON
 "$testbin" --integration "$bin" "$stage/requests"
+
+open -n -W --stdout "$stage/launch.log" --stderr "$stage/launch.err" --env "SN_PALETTE=$stage/palette.png" "$stage/SwiftnoteTests.app" --args --launch-test
+cat "$stage/launch.err" "$stage/launch.log"
+grep -q '^PASS PALETTE ' "$stage/launch.log"
+test -s "$stage/palette.png"
+if [[ -n "${SN_PALETTE:-}" ]]; then cp "$stage/palette.png" "$SN_PALETTE"; fi

@@ -38,9 +38,37 @@ func testExplorer() throws {
     verify(scroll.frame == before && !d.isDocumentEdited)
     d.toggleExplorer(nil)
     verify(e.tree.numberOfRows == 4)
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    let actions = e.actions(at:1)!
+    let relative = actions.items.last!
+    e.copyBranchPath(relative,to:board)
+    verify(board.string(forType:.string) == "dir/example.swift")
+    verify(e.actions(at:-1)?.items.last?.tag == 0)
+    let panel = FindPanel.shared
+    for index in [0,1,-1] {
+        let menu = e.actions(at:index)!
+        let item = menu.items.first { $0.action == #selector(Explorer.searchBranch(_:)) }!
+        menu.performActionForItem(at:menu.index(of:item))
+        verify(panel.scope.indexOfSelectedItem == 3)
+        panel.query.stringValue = "sample"
+        panel.search()
+        let deadline = Date().addingTimeInterval(4)
+        while panel.hits.isEmpty && Date() < deadline {
+            RunLoop.main.run(until:Date().addingTimeInterval(0.02))
+        }
+        if index < 0 { verify(panel.hits.count == 3) }
+        else { verify(panel.hits.map { $0.title } == ["example.swift"]) }
+    }
+    panel.table.window?.close()
     e.refresh()
     waitFor(3)
     verify(e.tree.visibleRect.width > 100 && e.tree.visibleRect.height > 40)
     verify((e.tree.view(atColumn:0,row:0,makeIfNecessary:true) as? NSTableCellView)?.textField?.stringValue == "dir")
+    board.clearContents()
+    board.setString("preserved",forType:.string)
+    e.copyBranchPath(relative,to:board)
+    verify(board.string(forType:.string) == "preserved")
+    print("PASS SIDEBAR menu, relative path, nested and root searches, stale row guard")
     print("PASS explorer async root, numeric sort, hidden + symlink exclusion, lazy expand, gutter, hide/show, refresh")
 }

@@ -14,6 +14,13 @@ func testPalette() throws {
     settle()
     t.window!.makeMain()
     t.window!.makeKey()
+    let readyBy = Date().addingTimeInterval(8)
+    while (!NSApp.isActive || !t.window!.isKeyWindow) && Date() < readyBy {
+        NSApp.activate(ignoringOtherApps:true)
+        t.window!.makeKeyAndOrderFront(nil)
+        settle()
+    }
+    verify(NSApp.isActive && t.window!.isKeyWindow)
     d.showPalette(nil)
     settle()
     guard let s = d.switcher else { verify(false); return }

@@ -151,6 +151,13 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         adjust()
     }
 
+    func presentFolder(_ note:Note,at directory:URL) {
+        root = directory
+        folder.title = directory.path
+        folder.toolTip = directory.path
+        present(note,scope:3)
+    }
+
     func present(_ note:Note,scope requested:Int) {
         owner = note
         window.title = ui("查找与替换 · ","Find and Replace · ")+note.searchTitle
@@ -222,6 +229,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
             guard response == .OK, let url = picker.url else { return }
             self?.root = url
             self?.folder.title = url.path
+            self?.folder.toolTip = url.path
             self?.adjust()
         }
     }

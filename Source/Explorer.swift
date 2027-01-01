@@ -23,7 +23,7 @@ final class Branch: NSObject, @unchecked Sendable {
 
 final class Explorer:NSView, NSOutlineViewDataSource, NSOutlineViewDelegate {
     weak var note:Note?
-    let tree = NSOutlineView()
+    let tree = FolderTree()
     let title = NSTextField(labelWithString:"")
     var root:Branch
     init(_ url:URL, note:Note, frame:NSRect) {
@@ -47,6 +47,7 @@ final class Explorer:NSView, NSOutlineViewDataSource, NSOutlineViewDelegate {
         tree.dataSource = self
         tree.delegate = self
         tree.target = self
+        tree.explorer = self
         tree.doubleAction = #selector(openRow)
         sc.documentView = tree
         addSubview(sc)
@@ -119,6 +120,9 @@ final class Explorer:NSView, NSOutlineViewDataSource, NSOutlineViewDelegate {
     }
     @objc func openRow() {
         guard tree.clickedRow >= 0, let n = tree.item(atRow:tree.clickedRow) as? Branch else { return }
+        open(n)
+    }
+    func open(_ n:Branch) {
         if n.folder {
             if tree.isItemExpanded(n) { tree.collapseItem(n) } else { tree.expandItem(n) }
             return
