@@ -55,7 +55,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
     private let filters = NSTextField()
     private let folder = NSButton()
     private var root:URL?
-    private let table = NSTableView()
+    let table = ResultTable()
     private let info = NSTextField(labelWithString:"")
     private let replaceButton = NSButton()
     private let markButton = NSButton()
@@ -128,6 +128,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         scroll.hasVerticalScroller = true
         scroll.borderType = .bezelBorder
         table.rowHeight = 24
+        table.configure(self)
         table.usesAlternatingRowBackgroundColors = true
         table.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
         for (name,width) in [(ui("文档","Document"),165),(ui("行 : 列","Line : Col"),90),(ui("匹配行","Matching Line"),446)] {
@@ -140,7 +141,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         table.dataSource = self
         table.delegate = self
         table.target = self
-        table.doubleAction = #selector(visit)
+        table.doubleAction = #selector(visitClicked)
         scroll.documentView = table
         add(scroll,16,44,728,287,[.width,.height])
         info.textColor = .secondaryLabelColor
@@ -170,6 +171,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
     // Display and navigation
     private func display(_ rows:[SearchHit]) {
         hits = rows
+        table.deselectAll(nil)
         table.reloadData()
         let groups = Dictionary(grouping:rows,by: { $0.identity })
         for case let note as Note in docs.documents {
@@ -335,6 +337,11 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         return cell
     }
 
+    @objc func visitClicked() {
+        guard hits.indices.contains(table.clickedRow) else { return }
+        table.selectRowIndexes(IndexSet(integer:table.clickedRow),byExtendingSelection:false)
+        visit()
+    }
     @objc func visit() {
         guard hits.indices.contains(table.selectedRow) else { return }
         let hit = hits[table.selectedRow]

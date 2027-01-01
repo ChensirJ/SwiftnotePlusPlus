@@ -36,6 +36,7 @@ func testEditor() throws {
     try testWriteQuit()
     try testSearch()
     try testSearchDisplay()
+    try testResultTable()
     try testMulti()
     try testRectangle()
     try testSeries()

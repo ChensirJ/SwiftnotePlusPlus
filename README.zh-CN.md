@@ -4,7 +4,7 @@
   <p>为代码、笔记和大文本文件打造的原生 Mac 编辑器。</p>
   <p><a href="README.md">English</a> · <b>简体中文</b></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">下载最新版本</a> · <a href="#keys">快捷键</a> · <a href="#mcp">MCP</a> · <a href="#build">构建与测试</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.54</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.55</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -291,3 +291,9 @@ Emacs 模式按 **⌥X**（M-x），Vim 普通模式输入 **:Commands** 后回�
 在目标行按 **⌘B** 添加书签。在「搜索」菜单选择「剪切书签行」，按文档顺序复制并移除这些行。剪贴板写入失败时不删除正文。「用剪贴板单行替换书签行」会把一行非空文本重复填入所有书签行，保留各行原有的换行符。复制时请勿选中末尾换行。替换文本总量上限为 8,388,608 个 UTF-16 单元。
 
 按 **⌘Z** 同时恢复原文和书签，不回退剪贴板。分页模式、宏录制或回放期间以及多光标状态下不可用。
+
+### 复制搜索结果
+
+按 **⌥⌘F** 打开高级查找。点击结果后，用 **⌘ 点按**或 **Shift 点按**多选。按 **⌘C** 按列表顺序复制匹配预览，前面带文档名、行号和 UTF-16 列号（均从 1 开始）。按回车跳转到首个选中项，也可以双击指定行。
+
+右键可复制全部已列出的预览（最多 5,000 条），或只复制选中项去重后的本地路径。没有文件地址的结果及包含换行符的路径会被跳过。如果没有可复制的路径，剪贴板保持不变。新结果会清除旧选区。

@@ -157,3 +157,5 @@ Use one of **n**, **f**, **i** or none. **u** removes adjacent duplicate lines a
 **⌥⇧⌘S** · Vim **:wa** / **:wall** · Emacs **M-x save-all-buffers** · Save All / 全部保存
 
 **⇧⌘J** / Vim **J** · Join Lines / 合并行 · **gJ** Remove Line Breaks / 仅移除换行 · **VjjgJ** join three selected lines verbatim / 原样合并三行
+
+**⌥⌘F → ⌘C** · Copy selected search results / 复制所选搜索结果 · **↩** Go to first selected match / 跳到首个选中项

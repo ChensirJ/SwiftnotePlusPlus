@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.54</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.55</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -291,3 +291,9 @@ Save All is unavailable during session restoration, in an MCP editor process, or
 Use **⌘B** on each target line. In **Search**, choose **Cut Bookmarked Lines** to copy the marked rows in document order and remove them. A failed clipboard write leaves the document untouched. **Replace Bookmarked Lines with Clipboard Line** repeats one nonempty plain-text line at every bookmark, preserving each original line ending. Copy the text without its trailing newline. The combined replacement is limited to 8,388,608 UTF-16 units.
 
 **⌘Z** restores the previous text and bookmarks together, not the clipboard. These edits are unavailable in paged mode, during macro recording or playback, or with multiple cursors.
+
+### Copy search results
+
+Open Advanced Find with **⌥⌘F**. Click a result, then use **⌘-click** or **Shift-click** to select rows. **⌘C** copies the displayed previews in list order, prefixed by document name and 1-based line and UTF-16 column. Press Return to visit the first selected match or double-click a specific row.
+
+Right-click to copy all listed previews (up to 5,000) or just the unique local file paths in the selection. Path copying skips rows without a file URL and paths containing line breaks. If no eligible paths remain, the clipboard is left unchanged. A new result set clears the old selection.
