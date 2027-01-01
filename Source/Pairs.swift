@@ -11,15 +11,50 @@ struct PairMap {
         var data = [UInt16](repeating:0,count:limit-base)
         if !data.isEmpty { s.getCharacters(&data,range:NSRange(location:base,length:data.count)) }
         units = data
-        let cStyle = [Language.swift,.c,.js,.common].contains(language)
-        let hash = language == .python || language == .shell
+        let cStyle = [Language.swift,.c,.js,.common,.java,.kotlin,.go,.rust].contains(language)
+        let hash = language == .python || language == .shell || language == .ruby
+        let vim = language == .vim
+        let vim9 = vim && s.hasPrefix("vim9script")
+        let dash = language == .sql || language == .lua
+        @inline(__always) func newline(_ u:UInt16) -> Bool {
+            u == 10 || u == 13 || u == 133 || u == 8232 || u == 8233
+        }
+        var onlyIndent = base == 0 || newline(s.character(at:base-1))
         var stack:[(UInt16,Int)] = []
         var i = 0
         while i < data.count {
             let u = data[i], v = i+1 < data.count ? data[i+1] : 0
-            if (cStyle && u == 47 && v == 47) || (hash && u == 35) ||
-                (language == .lisp && u == 59) || (language == .sql && u == 45 && v == 45) {
-                while i < data.count && data[i] != 10 && data[i] != 13 { i += 1 }
+            if newline(u) { onlyIndent = true; i += 1; continue }
+            if u == 32 || u == 9 { i += 1; continue }
+            let vimComment = vim && ((u == 35 && (onlyIndent || (i > 0 && (data[i-1] == 32 || data[i-1] == 9)))) ||
+                                    (!vim9 && u == 34 && onlyIndent))
+            onlyIndent = false
+            // In Lisp, ?\\; and ?\\) are character data, not syntax. Do not
+            // swallow the delimiter after a predicate name ending in '?'.
+            if language == .lisp && u == 63 && i+1 < data.count &&
+                (i == 0 || newline(data[i-1]) || [9,32,40,91,39,96,44].contains(data[i-1])) {
+                var j = i+1
+                while j+2 < data.count && data[j] == 92 && data[j+2] == 45 &&
+                    [67,77,83,65,72,115].contains(data[j+1]) { j += 3 }
+                if j < data.count && data[j] == 92 { j += 1 }
+                if j < data.count && !newline(data[j]) && data[j] != 32 && data[j] != 9 {
+                    i = j+1
+                    continue
+                }
+            }
+            if language == .lisp && u == 92 && i+1 < data.count && !newline(v) {
+                i += 2; continue
+            }
+            if language == .lua && u == 45 && v == 45 && i+3 < data.count &&
+                data[i+2] == 91 && data[i+3] == 91 {
+                i += 4
+                while i+1 < data.count && !(data[i] == 93 && data[i+1] == 93) { i += 1 }
+                i += 2
+                continue
+            }
+            if vimComment || (cStyle && u == 47 && v == 47) || (hash && u == 35) ||
+                (language == .lisp && u == 59) || (dash && u == 45 && v == 45) {
+                while i < data.count && !newline(data[i]) { i += 1 }
                 continue
             }
             if (cStyle || language == .sql) && u == 47 && v == 42 {
@@ -31,13 +66,14 @@ struct PairMap {
             if u == 34 || (language != .lisp && (u == 39 || u == 96)) {
                 let start = i
                 i += 1
-                while i < data.count && data[i] != 10 && data[i] != 13 {
+                while i < data.count && !newline(data[i]) {
                     if data[i] == u {
+                        if vim && u == 39 && i+1 < data.count && data[i+1] == u { i += 2; continue }
                         ranges.append(NSRange(location:base+start,length:i-start+1))
                         i += 1
                         break
                     }
-                    i += data[i] == 92 ? 2 : 1
+                    i += data[i] == 92 && !(vim && u == 39) ? 2 : 1
                 }
                 continue
             }

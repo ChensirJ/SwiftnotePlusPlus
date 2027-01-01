@@ -8,6 +8,7 @@ func testEditor() throws {
     testMap()
     testSyntax()
     testScriptLiterals()
+    testScriptPairs()
     try testOpenTypes()
     try testRecentMenu()
     try testReopen()
