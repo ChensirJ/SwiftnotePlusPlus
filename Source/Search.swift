@@ -144,6 +144,10 @@ final class SearchTask {
         let query = options.mode == .extended ? SearchSpec.unescape(options.query) : options.query
         guard !query.isEmpty, query.utf8.count <= 65536, query.utf8.allSatisfy({ $0 < 128 }) else { return nil }
         let needle = query.utf8.map { b in !options.sensitive && b >= 65 && b <= 90 ? b+32 : b }
+        return (needle,Self.prefixTable(needle))
+    }()
+
+    private static func prefixTable<T:Equatable>(_ needle:[T]) -> [Int] {
         var fail = Array(repeating:0,count:needle.count)
         var j = 0
         for i in 1..<needle.count {
@@ -151,8 +155,46 @@ final class SearchTask {
             if needle[j] == needle[i] { j += 1 }
             fail[i] = j
         }
-        return (needle,fail)
+        return fail
+    }
+
+    // NSString ranges, page ownership and the line map use UTF-16 offsets.
+    // Carry the partial match across blocks, including split surrogate pairs.
+    private lazy var exactPlan:([UInt16],[Int])? = {
+        guard options.mode != .regex, options.sensitive, !options.words else { return nil }
+        let query = options.mode == .extended ? SearchSpec.unescape(options.query) : options.query
+        guard !query.isEmpty, query.utf16.count <= 65536 else { return nil }
+        let needle = Array(query.utf16)
+        return (needle,Self.prefixTable(needle))
     }()
+
+    private var units = [UInt16]()
+    private func exact(_ source:SearchSource,_ text:NSString,_ map:LineMap) throws -> Bool {
+        guard let (needle,fail) = exactPlan else { return false }
+        guard source.range.length >= needle.count else { return true }
+        let end = NSMaxRange(source.range)
+        var cursor = source.range.location, matched = 0
+        let size = min(16384,source.range.length)
+        if units.count < size { units = [UInt16](repeating:0,count:size) }
+        while cursor < end {
+            if job.isCancelled { throw CancellationError() }
+            let n = min(size,end-cursor)
+            text.getCharacters(&units,range:NSRange(location:cursor,length:n))
+            units.withUnsafeBufferPointer { buffer in
+                for i in 0..<n {
+                    let u = buffer[i]
+                    while matched > 0 && needle[matched] != u { matched = fail[matched-1] }
+                    if needle[matched] == u { matched += 1 }
+                    if matched == needle.count {
+                        record(NSRange(location:cursor+i+1-matched,length:matched),source,text,map)
+                        matched = 0
+                    }
+                }
+            }
+            cursor += n
+        }
+        return true
+    }
 
     private func ascii(_ source:SearchSource,_ text:NSString,_ map:LineMap) throws -> Bool {
         guard let (needle,fail) = asciiPlan, source.text.utf8.count == text.length else { return false }
@@ -204,7 +246,7 @@ final class SearchTask {
             throw SearchProblem(ui("选区已失效，请重新选择","Select the text again."))
         }
         let map = LineMap()
-        if replacement == nil, try ascii(source,text,map) { result.files += 1; return }
+        if replacement == nil, try ascii(source,text,map) || exact(source,text,map) { result.files += 1; return }
         let template = replacement.map { options.mode == .extended ? SearchSpec.unescape($0) : $0 }
         let output = template == nil ? nil : NSMutableString(capacity:min(area.length,1_048_576))
         var cursor = area.location
