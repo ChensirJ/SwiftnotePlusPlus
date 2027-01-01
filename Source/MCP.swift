@@ -70,16 +70,24 @@ final class LineReader {
 
     func read(start:Int, query:String) -> String {
         guard var cursor = map.offset(text,line:start) else { return "" }
+        // Only search line bodies. Use the same separators as LineMap, not
+        // CharacterSet.newlines (which also includes vertical tab and form feed).
+        if query.utf16.contains(where:{ $0 == 10 || $0 == 13 || $0 == 0x85 || $0 == 0x2028 || $0 == 0x2029 }) { return "" }
         var found = [String]()
         var number = start
         while cursor <= text.length && found.count < 100 {
-            var end = 0, contents = 0
-            text.getLineStart(nil,end:&end,contentsEnd:&contents,for:NSRange(location:cursor,length:0))
-            let range = NSRange(location:cursor,length:contents-cursor)
-            if query.isEmpty || text.range(of:query,options:.literal,range:range).location != NSNotFound {
-                let row = text.substring(with:NSRange(location:cursor,length:min(1024,range.length)))
-                found.append("\(number): \(row.prefix(512))")
+            var hit = cursor
+            if !query.isEmpty {
+                // Skip nonmatching lines in one literal search; resume after
+                // the entire hit line, even when it contains repeated matches.
+                hit = text.range(of:query,options:.literal,range:NSRange(location:cursor,length:text.length-cursor)).location
+                if hit == NSNotFound { break }
             }
+            var begin = 0, end = 0, contents = 0
+            text.getLineStart(&begin,end:&end,contentsEnd:&contents,for:NSRange(location:hit,length:0))
+            if begin != cursor { number = map.position(text,at:begin).0 }
+            let row = text.substring(with:NSRange(location:begin,length:min(1024,contents-begin)))
+            found.append("\(number): \(row.prefix(512))")
             if end == contents || end <= cursor { break }
             cursor = end
             number += 1
