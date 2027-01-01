@@ -4,7 +4,7 @@
   <p>A native Mac editor for code, notes, and large text files.</p>
   <p><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">Download</a> · <a href="#keys">Shortcuts</a> · <a href="#mcp">MCP</a> · <a href="#build">Build & test</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.57</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.58</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -311,3 +311,9 @@ Press **⇧⌘F**, choose a folder and enter filters such as `Sources/**/*.swift
 Open a folder with **⌥⌘O**. Right-click a directory and choose **Find in This Folder** to start a search there. On a file, **Find in Containing Folder** targets its parent. Right-click empty space below the tree for the root folder. Review the folder path and filter before pressing Return to search disk contents.
 
 Use **Copy Relative Path** to share a reference such as `Sources/Editor.swift` without including your home directory. **Copy Full Path** and **Reveal in Finder** are also available. In the tree, Return opens a file or toggles a directory.
+
+### Whole-word search performance
+
+Literal and extended searches without replacement reuse a single prefix table across files. For ASCII text and patterns up to 65,536 bytes, whole-word checks include letters, digits and underscores. Characters just outside the selection still affect whether a word is complete. Unicode text, regexes and replacements use ICU.
+
+Run `bash Source/check.sh` on an unlocked Mac. The WORD SEARCH check compares match ranges against ICU, then times both paths on 5.8 MB of repeated ASCII code. It checks the total count (400,000) and the first 5,000 result ranges. This measures in-memory search, not disk access or window rendering.

@@ -138,21 +138,30 @@ final class SearchTask {
 
     // For ASCII only, UTF-8 offsets equal TextKit's UTF-16 offsets. KMP avoids
     // per-match Foundation objects, even for repeated-prefix needles.
-    private func ascii(_ source:SearchSource,_ text:NSString,_ map:LineMap) throws -> Bool {
-        guard options.mode == .literal, !options.words,
-              source.text.utf8.count == text.length, options.query.utf8.allSatisfy({ $0 < 128 }) else { return false }
-        let sensitive = options.sensitive
-        @inline(__always) func folded(_ b:UInt8) -> UInt8 {
-            !sensitive && b >= 65 && b <= 90 ? b+32 : b
-        }
-        let needle = options.query.utf8.map(folded)
-        guard !needle.isEmpty && needle.count <= source.range.length else { return true }
+    private lazy var asciiPlan:([UInt8],[Int])? = {
+        guard options.mode != .regex else { return nil }
+        let query = options.mode == .extended ? SearchSpec.unescape(options.query) : options.query
+        guard !query.isEmpty, query.utf8.count <= 65536, query.utf8.allSatisfy({ $0 < 128 }) else { return nil }
+        let needle = query.utf8.map { b in !options.sensitive && b >= 65 && b <= 90 ? b+32 : b }
         var fail = Array(repeating:0,count:needle.count)
         var j = 0
         for i in 1..<needle.count {
             while j > 0 && needle[j] != needle[i] { j = fail[j-1] }
             if needle[j] == needle[i] { j += 1 }
             fail[i] = j
+        }
+        return (needle,fail)
+    }()
+
+    private func ascii(_ source:SearchSource,_ text:NSString,_ map:LineMap) throws -> Bool {
+        guard let (needle,fail) = asciiPlan, source.text.utf8.count == text.length else { return false }
+        guard needle.count <= source.range.length else { return true }
+        let sensitive = options.sensitive, words = options.words
+        @inline(__always) func folded(_ b:UInt8) -> UInt8 {
+            !sensitive && b >= 65 && b <= 90 ? b+32 : b
+        }
+        @inline(__always) func word(_ b:UInt8) -> Bool {
+            (b | 32) &- 97 < 26 || b &- 48 < 10 || b == 95
         }
         return try source.text.utf8.withContiguousStorageIfAvailable { bytes -> Bool in
             // A match needs its final byte. libc scans large negative ranges
@@ -171,7 +180,14 @@ final class SearchTask {
                 while matched > 0 && needle[matched] != b { matched = fail[matched-1] }
                 if needle[matched] == b { matched += 1 }
                 if matched == needle.count {
-                    record(NSRange(location:i+1-matched,length:matched),source,text,map)
+                    let start = i+1-matched
+                    // Transparent boundaries inspect the document, not just the selection.
+                    if words && ((start > 0 && word(bytes[start-1])) || (i+1 < bytes.count && word(bytes[i+1]))) {
+                        // A rejected candidate may overlap a later valid one.
+                        matched = fail[matched-1]
+                        continue
+                    }
+                    record(NSRange(location:start,length:matched),source,text,map)
                     matched = 0
                 }
             }
@@ -183,7 +199,7 @@ final class SearchTask {
         if job.isCancelled { throw CancellationError() }
         let text = source.text as NSString
         let area = source.range
-        guard area.location <= text.length, area.length <= text.length-area.location else {
+        guard area.location >= 0, area.length >= 0, area.location <= text.length, area.length <= text.length-area.location else {
             throw SearchProblem(ui("选区已失效，请重新选择","Select the text again."))
         }
         let map = LineMap()

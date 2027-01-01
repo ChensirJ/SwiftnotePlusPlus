@@ -4,7 +4,7 @@
   <p>为代码、笔记和大文本文件打造的原生 Mac 编辑器。</p>
   <p><a href="README.md">English</a> · <b>简体中文</b></p>
   <p><a href="https://github.com/ChensirJ/SwiftnotePlusPlus/releases/latest">下载最新版本</a> · <a href="#keys">快捷键</a> · <a href="#mcp">MCP</a> · <a href="#build">构建与测试</a></p>
-  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.57</p>
+  <p>macOS 13+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Swift / AppKit &nbsp;·&nbsp; v0.21.0-dev.58</p>
   <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.1-red.svg" alt="License: MITNC-1.1"></a></p>
 </div>
 
@@ -311,3 +311,9 @@ Emacs 模式按 **⌥X**（M-x），Vim 普通模式输入 **:Commands** 后回�
 按 **⌥⌘O** 打开文件夹。右键目录选择「在此文件夹中查找」，右键文件选择「在所在文件夹中查找」。右键树形列表下方的空白处可选择根目录。确认路径和过滤规则后按回车，搜索磁盘上的内容。
 
 「复制相对路径」可分享类似 `Sources/Editor.swift` 的位置，不包含本机主目录。也可以复制完整路径或在 Finder 中显示。焦点在文件树时，按回车打开文件或展开、折叠目录。
+
+### 全词查找性能
+
+不执行替换的普通和转义查找可在多个文件间复用同一张前缀表。纯 ASCII 文本和不超过 65,536 字节的 ASCII 查询可走快速路径，字母、数字和下划线计入单词。判断是否为完整单词时，也会检查选区外紧邻的字符。Unicode 文本、正则和替换仍由 ICU 处理。
+
+在解锁的 Mac 上运行 `bash Source/check.sh`。WORD SEARCH 测试会对照 ICU 检查匹配范围，并在 5.8 MB 的重复 ASCII 代码上比较两种实现，核对 40 万次命中总数和前 5,000 条结果的位置。该基准只测内存搜索，不含磁盘读取和界面绘制。
