@@ -30,11 +30,30 @@ final class LineReader {
 
     // Search the immutable snapshot directly, not the clipped read_lines preview.
     // Look ahead by one hit so the continuation never points at an empty page.
-    func search(_ query:String,from offset:Int,limit:Int) throws -> Object {
+    func search(_ query:String,from offset:Int,limit:Int,caseSensitive:Bool = true,wholeWord:Bool = false) throws -> Object {
         guard !query.isEmpty, query.utf16.count <= 4096,
               offset >= 0, offset <= text.length, (1...100).contains(limit),
               offset == text.length || !(0xDC00...0xDFFF).contains(text.character(at:offset))
         else { throw MCPError.invalid }
+        if wholeWord || !caseSensitive {
+            // Transparent bounds let the left word check see the character before offset.
+            let regex = try SearchSpec(query:query,sensitive:caseSensitive,words:wholeWord).compile()
+            var ranges = [NSRange]()
+            ranges.reserveCapacity(limit + 1)
+            regex.enumerateMatches(in:text as String,options:.withTransparentBounds,
+                range:NSRange(location:offset,length:text.length-offset)) { result,_,stop in
+                guard let match = result else { return }
+                ranges.append(match.range)
+                if ranges.count > limit { stop.pointee = true }
+            }
+            let matches = ranges.prefix(limit).map { match -> [String:Int] in
+                let (line,column) = map.position(text,at:match.location)
+                return ["line":line,"column":column,"offset":match.location,"length":match.length]
+            }
+            var page:Object = ["matches":matches]
+            if ranges.count > limit { page["nextOffset"] = ranges[limit].location }
+            return page
+        }
         var cursor = offset
         var hits = [[String:Int]]()
         hits.reserveCapacity(limit)
@@ -96,7 +115,9 @@ final class MCPServer {
         list.append(tool("document_info","JSON: revision, totalUTF16, lineCount (including empty final line), endsWithNewline and mode. No path or text."+version,["revision":string]))
         list.append(tool("resolve_position","JSON: convert 1-based line and UTF-16 column (default 1) to zero-based offset and lineOffset; lineLength excludes endingLength. Rejects split surrogate pairs and columns beyond end of line."+version,["line":positive,"column":positive,"revision":string],["line"]))
         list.append(tool("document_symbols","JSON: declaration names, kind, 1-based line/column and 0-based UTF-16 offset/length. Up to 100; continue with nextStart. Filter by name (case insensitive)."+version,["start":positive,"query":string,"revision":string]))
-        list.append(tool("search_text","Case-sensitive literal search in this document, including multiline text. JSON non-overlapping matches: 1-based line and UTF-16 column, zero-based UTF-16 offset and length. Query: 1–4096 UTF-16 units. Continue with nextOffset as offset and the same query + revision. Read context with read_range."+version,[
+        list.append(tool("search_text","Literal multiline search. Defaults: caseSensitive=true, wholeWord=false. Keep both options unchanged across pages. JSON non-overlapping matches: 1-based line and UTF-16 column, zero-based UTF-16 offset and length. Query: 1–4096 UTF-16 units. Continue with nextOffset as offset and the same query + revision. Read context with read_range."+version,[
+            "caseSensitive":["type":"boolean","default":true] as Object,
+            "wholeWord":["type":"boolean","default":false] as Object,
             "query":["type":"string","minLength":1,"maxLength":4096] as Object,
             "offset":["type":"integer","minimum":0] as Object,
             "limit":["type":"integer","minimum":1,"maximum":100] as Object,
@@ -122,6 +143,12 @@ final class MCPServer {
         let args = params["arguments"] as? Object ?? [:]
         switch name {
         case "document_info","resolve_position","read_lines","document_symbols","read_range","search_text","read_context":
+            func boolean(_ key:String,_ fallback:Bool) throws -> Bool {
+                guard let raw = args[key] else { return fallback }
+                guard CFGetTypeID(raw as CFTypeRef) == CFBooleanGetTypeID(),
+                      let flag = raw as? Bool else { throw MCPError.invalid }
+                return flag
+            }
             func integer(_ key:String,_ fallback:Int,_ min:Int,_ max:Int) throws -> Int {
                 guard let raw = args[key] else { return fallback }
                 guard let n = raw as? Int, n >= min, n <= max,
@@ -130,7 +157,7 @@ final class MCPServer {
             }
             let allowed:Set<String> = name == "document_info" ? ["revision"] :
                 name == "resolve_position" ? ["line","column","revision"] :
-                name == "search_text" ? ["query","offset","limit","revision"] :
+                name == "search_text" ? ["query","offset","limit","revision","caseSensitive","wholeWord"] :
                 name == "read_context" ? ["offset","before","after","revision"] :
                 name == "read_range" ? ["offset","length","revision"] :
                 name == "read_lines" ? ["start","query"] : ["start","query","revision"]
@@ -165,7 +192,8 @@ final class MCPServer {
                                                       column:integer("column",1,1,Int(Int32.max)))
                     response.merge(location) { current,_ in current }
                 } else if name == "search_text" {
-                    let page = try reader.search(query,from:integer("offset",0,0,s.length),limit:integer("limit",100,1,100))
+                    let page = try reader.search(query,from:integer("offset",0,0,s.length),limit:integer("limit",100,1,100),
+                        caseSensitive:boolean("caseSensitive",true),wholeWord:boolean("wholeWord",false))
                     response.merge(page) { current,_ in current }
                 } else if name == "read_context" {
                     let window = try reader.context(at:integer("offset",-1,0,s.length),

@@ -51,6 +51,24 @@ func testSymbols() throws {
                      ["query":String(repeating:"🙂",count:2049)]] {
         _ = try call("search_text",a,invalid:true)
     }
+    let none = try call("search_text",["query":"demo","wholeWord":true])
+    verify((none["matches"] as! [Object]).isEmpty)
+    let folded = try call("search_text",["query":"DEMO1","wholeWord":true,"caseSensitive":false])
+    verify((folded["matches"] as! [[String:Int]]) == [["line":2,"column":6,"offset":1811,"length":5]])
+    for a:Object in [["query":"x","caseSensitive":0],["query":"x","wholeWord":1],
+                     ["query":"x","wholeWord":"true"],["query":"x","caseSensitive":NSNull()]] {
+        _ = try call("search_text",a,invalid:true)
+    }
+    let fixture = LineReader("xfoo FOO foo_ foo中 🙂foo Foo")
+    let filtered = try fixture.search("foo",from:1,limit:1,caseSensitive:false,wholeWord:true)
+    verify((filtered["matches"] as! [[String:Int]]).first?["offset"] == 5)
+    let resume = filtered["nextOffset"] as! Int
+    verify(resume == 21)
+    let last = try fixture.search("foo",from:resume,limit:2,caseSensitive:false,wholeWord:true)
+    verify((last["matches"] as! [[String:Int]]).map { $0["offset"]! } == [21,25] && last["nextOffset"] == nil)
+    let literal = try LineReader("a+b AAB").search("A+B",from:0,limit:2,caseSensitive:false)
+    verify((literal["matches"] as! [Object]).count == 1)
+    print("PASS MCP FILTERS case, whole words, offset lookbehind, UTF16, pagination, escaped literal and strict booleans")
     let dense = try LineReader("aaaaa").search("aa",from:0,limit:1)
     verify(dense["nextOffset"] as? Int == 2)
     print("PASS MCP search_text exact UTF16 positions, multiline, 100+5 pagination, scope, bounds")

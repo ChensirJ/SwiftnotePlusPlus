@@ -319,7 +319,7 @@ func testMCP() throws {
     verify(doc.isDocumentEdited)
     verify(call("read_lines",["query":"新"]) == "2: 新📝")
     _ = call("search_text",["query":"旧","revision":"0"],error:true)
-    let fresh = try! JSONSerialization.jsonObject(with:Data(call("search_text",["query":"新📝"]).utf8)) as! Object
+    let fresh = try! JSONSerialization.jsonObject(with:Data(call("search_text",["query":"新📝","wholeWord":true,"caseSensitive":false]).utf8)) as! Object
     verify((fresh["matches"] as! [[String:Int]]) == [["line":2,"column":1,"offset":7,"length":3]])
     _ = call("document_info",["revision":"0"],error:true)
     _ = call("resolve_position",["line":2,"revision":"0"],error:true)
