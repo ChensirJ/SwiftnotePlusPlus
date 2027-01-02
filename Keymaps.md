@@ -107,12 +107,17 @@ Marks follow insertions and deletions before them. Replacing the marked text inv
 | ⌃U 3 ⌃N | Move down three lines | 下移三行 |
 | ⌥− 2 ⌃N | Move up two lines | 上移两行 |
 | ⌥3 ⌥F | Advance three words | 前进三个词 |
+| ⌥3 ⌃A | Start of the line two lines down (N−1 lines) | 下移两行到行首（移动 N−1 行） |
+| ⌥0 ⌃E | End of the previous line | 上一行行尾 |
+| ⌥2 ⌥U | Uppercase the next two words | 接下来两个词转大写 |
+| ⌥− 2 ⌥L | Lowercase the preceding two words, keeping point after them | 前两个词转小写，光标留在它们之后 |
+| ⌃U 3 ⌥C | Capitalize the next three words | 接下来三个词首字母大写 |
 | ⌥2 ⌃K | Kill through the next two line endings | 剪切到第二个换行符之后 |
 | ⌃G | Cancel the argument and active mark | 取消数字前缀和活动标记 |
 
-Counts are capped at 9,999. Supported commands: C-b/f/n/p, C-d/h/k/o, M-b/f/d and M-{ or M-}. Negative counts reverse movement; C-o only inserts a positive count of newlines. Prefixes are included in recorded macros. Option is Meta.
+Counts are capped at 9,999. Supported commands: C-a/e/b/f/n/p, C-d/h/k/o, M-b/f/d/u/l/c and M-{ or M-}. Negative counts reverse movement; C-o only inserts a positive count of newlines. Prefixes are included in recorded macros. Option is Meta.
 
-次数上限为 9,999。支持 C-b/f/n/p、C-d/h/k/o、M-b/f/d 和 M-{、M-}。负数可反向移动，C-o 仅在正数时插入换行。宏录制保留数字前缀。Option 对应 Meta。
+次数上限为 9,999。支持 C-a/e/b/f/n/p、C-d/h/k/o、M-b/f/d/u/l/c 和 M-{、M-}。负数可反向移动，C-o 仅在正数时插入换行。宏录制保留数字前缀。Option 对应 Meta。
 
 ### Numeric sorting / 按数值排序
 

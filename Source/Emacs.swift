@@ -77,8 +77,8 @@ extension Editor {
         let amount = e.argument.value
         e.argument = EmacsArgument()
         if prefixed && code != 53 && !(ctrl && key == "g") {
-            guard (ctrl && !meta && ["b","f","n","p","d","h","o","k"].contains(key)) ||
-                  (meta && !ctrl && ["f","b","d","{","}"].contains(key)) else {
+            guard (ctrl && !meta && ["a","e","b","f","n","p","d","h","o","k"].contains(key)) ||
+                  (meta && !ctrl && ["f","b","d","u","l","c","{","}"].contains(key)) else {
                 if tape.playing { tape.error = true } else { NSSound.beep() }
                 return true
             }
@@ -145,10 +145,22 @@ extension Editor {
                     go(paragraphBoundary(p,backward:(key == "{") != (amount < 0),count:abs(amount)))
                 } else {
                     let q = emacsStep(p,count:key == "b" ? -amount : amount,byWord:true)
-                    if key == "d" { kill(span(p,q),backward:q < p) } else { go(q) }
+                    switch key {
+                    case "u","l","c":
+                        // Backward case changes leave point after the transformed
+                        // span, including any expansion such as ß -> SS.
+                        guard p != q else { return true }
+                        convertCase(key == "u" ? .upper : key == "l" ? .lower : .title,
+                                    span(p,q),landing:.end)
+                    case "d": kill(span(p,q),backward:q < p)
+                    default: go(q)
+                    }
                 }
             } else {
                 switch key {
+                case "a","e":
+                    let target = row(at:vertical(line.start,by:amount-1))
+                    go(key == "a" ? target.start : target.content)
                 case "b","f": go(emacsStep(p,count:key == "b" ? -amount : amount))
                 case "n","p": go(vertical(p,by:key == "p" ? -amount : amount))
                 case "d","h":
