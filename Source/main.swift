@@ -229,6 +229,7 @@ for action in SelectionCodec.allCases {
     format.bind(action.label,"convertSelection:","").tag = action.rawValue
 }
 format.addItem(.separator())
+_ = format.bind(ui("自动补全括号","Auto-Close Brackets"),"toggleBrackets:","")
 _ = format.bind(ui("自动缩进","Auto Indent"),"toggleIndent:","")
 for (width,label) in [(2,ui("缩进：2 空格","Indent: 2 Spaces")),(4,ui("缩进：4 空格","Indent: 4 Spaces")),(8,ui("缩进：8 空格","Indent: 8 Spaces")),(0,ui("缩进：制表符","Indent: Tabs"))] {
     format.bind(label,"chooseIndent:","").tag = width

@@ -156,3 +156,59 @@ extension Editor {
         return nil
     }
 }
+
+extension Note {
+    @objc func toggleBrackets(_ sender:Any?) {
+        editor.autoBrackets.toggle()
+        editor.typedPairs.removeAll()
+        update()
+    }
+}
+
+extension Editor {
+    // Track only pairs created by typing. Never consume an existing closer.
+    func adjustTypedPairs(_ range:NSRange,delta:Int) {
+        guard !typedPairs.isEmpty else { return }
+        let oldEnd = NSMaxRange(range)-delta
+        typedPairs = typedPairs.compactMap { pair in
+            if oldEnd <= pair.open { return (pair.open+delta,pair.close+delta) }
+            if range.location > pair.close { return pair }
+            if range.location > pair.open && oldEnd <= pair.close { return (pair.open,pair.close+delta) }
+            return nil
+        }
+    }
+
+    func typeBracket(_ event:NSEvent) -> Bool {
+        guard isEditable, !hasMarkedText(), multi.isEmpty, !transforming,
+              tape.recording == nil, !tape.playing,
+              event.modifierFlags.intersection([.command,.control,.option]).isEmpty,
+              let key = event.characters, let doc = delegate as? Note else { return false }
+        let r = selectedRange(), p = r.location
+        if r.length == 0, let i = typedPairs.lastIndex(where:{ $0.close == p }),
+           p < backing.length {
+            if event.keyCode == 51 && typedPairs[i].open == p-1 {
+                replace(span(p-1,p+1),with:"")
+                return true
+            }
+            if [")","]","}"].contains(key), backing.character(at:p) == key.utf16.first {
+                typedPairs.remove(at:i)
+                cursor(p+1)
+                return true
+            }
+        }
+        let end:String
+        switch key {
+        case "(": end = ")"
+        case "[": end = "]"
+        case "{": end = "}"
+        default: return false
+        }
+        let rev = doc.revision
+        replace(r,with:key + backing.substring(with:r) + end,caret:p+1)
+        guard doc.revision != rev, p+r.length+1 < backing.length else { return true }
+        if typedPairs.count >= 128 { typedPairs.removeFirst() }
+        typedPairs.append((p,p+r.length+1))
+        if r.length > 0 { setSelectedRange(NSRange(location:p+1,length:r.length)) }
+        return true
+    }
+}

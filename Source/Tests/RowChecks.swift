@@ -31,6 +31,38 @@ func testRowTools() throws {
     d.makeWindowControllers()
     defer { d.close() }
     let t = d.editor!
+    let bracketItem = format.items.first { $0.action == #selector(Note.toggleBrackets(_:)) }!
+    verify(!t.autoBrackets)
+    d.toggleBrackets(bracketItem)
+    func type(_ key:String,_ code:UInt16 = 33) {
+        let event = NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:0,
+            windowNumber:t.window!.windowNumber,context:nil,characters:key,charactersIgnoringModifiers:key,
+            isARepeat:false,keyCode:code)!
+        t.keyDown(with:event)
+    }
+    t.string = ")"
+    t.cursor(0)
+    type("("); type("[")
+    verify(t.string == "([]))" && t.selectedRange().location == 2)
+    t.insertText("🙂",replacementRange:t.selectedRange())
+    type("]"); type(")")
+    verify(t.string == "([🙂]))" && t.selectedRange().location == 6 && t.typedPairs.isEmpty)
+    type("{"); type("\u{7f}",51)
+    verify(t.string == "([🙂]))" && t.typedPairs.isEmpty)
+    t.setSelectedRange(NSRange(location:2,length:2))
+    t.undoManager?.removeAllActions()
+    type("{")
+    verify(t.string == "([{🙂}]))" && t.selectedRange() == NSRange(location:3,length:2))
+    t.undoManager?.undo()
+    verify(t.string == "([🙂]))" && t.typedPairs.isEmpty)
+    t.string = ""
+    t.cursor(0)
+    t.insertText("[",replacementRange:t.selectedRange())
+    verify(t.string == "[" && t.typedPairs.isEmpty)
+    type("[")
+    d.toggleBrackets(bracketItem)
+    verify(t.string == "[[]" && !t.autoBrackets && t.typedPairs.isEmpty)
+    print("PASS AUTO BRACKETS nested, UTF16, wrap, backspace, undo, literal insertion and toggle")
     let shuffledItem = format.items.first { $0.action == #selector(Editor.processRows(_:)) &&
         RowAction.allCases[$0.tag] == .shuffle }!
     verify(shuffledItem.title == ui("随机打乱行序","Shuffle Lines"))

@@ -293,6 +293,7 @@ extension Note: NSTextStorageDelegate {
                 storage.edited(.editedAttributes,range:NSRange(location:0,length:storage.length),changeInLength:0)
             }
             editor.clearSuggestions()
+            editor.adjustTypedPairs(range,delta:delta)
             revision += 1
             reader?.schedule()
             if pages?.catchup != true { contentVersion += 1 }
@@ -331,6 +332,7 @@ extension Note {
             item.title = pages == nil ? ui("打印…","Print…") : ui("打印当前区块…","Print Current Page Block…")
             return editor.backing.length > 0
         case #selector(autoSuggest(_:)): enabled = editor.autoSuggest
+        case #selector(toggleBrackets(_:)): enabled = editor.autoBrackets
         case #selector(toggleIndent(_:)): enabled = editor.indentation.enabled
         case #selector(chooseIndent(_:)): enabled = item.tag == (editor.indentation.tabs ? 0 : editor.indentation.width)
         case #selector(chooseMode(_:)): enabled = editor.mode == item.tag

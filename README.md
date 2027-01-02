@@ -192,6 +192,10 @@ In Vim normal mode, type `"ayiw` to copy a word to register a, `"Ayiw` to append
 
 Use View → Fold All (⌃⌥⌘[) or Fold at Level (1–7) to collapse indentation blocks. Unfold All with ⌃⌘]. Vim mode also accepts `zM` and `zR`. Indentation depth follows actual nesting and configured tab stops, not syntax parsing. The operation applies to the active block for paged files. Scans above 65,535 UTF-16 units run in the background. Editing or unfolding cancels a pending scan. Limit: 8,192 folded regions.
 
+### Auto-close brackets
+
+Enable **Format → Auto-Close Brackets** for the current document (off by default). Type `(`, `[` or `{` to insert a pair or wrap selected text. Type the matching closer to step over it. Backspace inside an empty generated pair removes both characters. Only the latest 128 pending pairs are tracked. Pasting, marked text, multiple cursors and macro recording/playback bypass pairing.
+
 ### HTML, XML and SVG
 
 Use ⌃⌘M to jump between explicit opening and closing tags, or ⌃⇧⌘M to select the entire element. In Vim mode, use % to jump and d% to delete the pair and its contents. ⌘/ toggles a markup comment. MCP document_symbols lists the first matching opening tag on each line.

@@ -1,6 +1,8 @@
 import Cocoa
 
 final class Editor: NSTextView {
+    var autoBrackets = false
+    var typedPairs:[(open:Int,close:Int)] = []
     var autoSuggest = false
     var pendingCompletion:BlockOperation?
     var suggestions:CompletionList?
@@ -22,6 +24,7 @@ final class Editor: NSTextView {
         super.doCommand(by:selector)
     }
     func nativeKey(_ event:NSEvent) {
+        if autoBrackets && typeBracket(event) { return }
         if event.characters == ">", event.modifierFlags.intersection([.control,.option,.command]).isEmpty, closeTypedTag() { return }
         guard tape.recording != nil else {
             let revision = (delegate as? Note)?.revision
