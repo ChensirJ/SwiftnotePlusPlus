@@ -28,6 +28,10 @@ struct TextCounts {
             (lines,words,characters,visible) = counts
             return
         }
+        if let mixed = Self.simpleMixed(text) {
+            (lines,words,characters,visible,units) = mixed
+            return
+        }
         units = text.utf16.count
         var inside = false
         for ch in text {
@@ -38,6 +42,40 @@ struct TextCounts {
             if word && !inside { words += 1 }
             inside = word
         }
+    }
+    // Only accept scalars that form independent graphemes in this alphabet
+    // (except CRLF). A combining mark, selector, ZWJ or unknown scalar
+    // invalidates the entire pass, including the previous character.
+    private static func simpleMixed(_ text:String) -> (Int,Int,Int,Int,Int)? {
+        var lines = 1, words = 0, chars = 0, visible = 0, units = 0
+        var cr = false, inside = false
+        for scalar in text.unicodeScalars {
+            let n = scalar.value
+            let word:Bool
+            if n < 128 {
+                word = (n | 32) &- 97 < 26 || n &- 48 < 10 || n == 95
+                if n == 13 || (n == 10 && !cr) { lines += 1 }
+                if n != 32 && !(9...13).contains(n) { visible += 1 }
+            } else {
+                switch n {
+                case 0x3400...0x4DBF, 0x4E00...0x9FFF:
+                    word = true
+                    visible += 1
+                case 0x3000: word = false
+                case 0x3001,0x3002,0xFF0C,0xFF01,0xFF1A,0xFF1B,0xFF1F,
+                     0xFF08,0xFF09,0x2018...0x201D,0x2014,0x2026,0x1F600...0x1F64F:
+                    word = false
+                    visible += 1
+                default: return nil
+                }
+            }
+            if word && !inside { words += 1 }
+            inside = word
+            if !(cr && n == 10) { chars += 1 }
+            cr = n == 13
+            units += n > 0xFFFF ? 2 : 1
+        }
+        return (lines,words,chars,visible,units)
     }
     var values:[Int] { [lines,words,characters,visible,units,bytes] }
 }

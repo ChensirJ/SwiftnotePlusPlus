@@ -23,6 +23,16 @@ func testFastCounts() {
     for value in ["", ascii, ascii+ascii, "a\r\n\n\r\rb\u{b}\u{c}0_\t", "世界🍎\r\n", "e\u{301} 🇨🇳",ascii+"🙂"] {
         verify(TextCounts(value).values == ReferenceCounts(value).values)
     }
+    for range in [0x3400...0x4DBF,0x4E00...0x9FFF,0x1F600...0x1F64F] {
+        var all = ""
+        for n in range { all.unicodeScalars.append(Unicode.Scalar(n)!); all.append(" ") }
+        verify(TextCounts(all).values == ReferenceCounts(all).values)
+    }
+    let prefix = "中a_9　B、。！？，：；（）‘’‚‛“”—…🙂\r\n"
+    for tail in ["", "中\u{FE00}", "a\u{301}", "🙂‍↔️", "🇨🇳", "👩🏽‍💻", "1️⃣", "𠮷", "\u{2029}"] {
+        let sample = prefix + tail
+        verify(TextCounts(sample).values == ReferenceCounts(sample).values)
+    }
     var seed:UInt64 = 19
     for length in 0..<256 {
         let sample = String(decoding:(0..<length).map { _ -> UInt8 in
@@ -45,4 +55,14 @@ func testFastCounts() {
         old.append(baseline.1); new.append(fast.1)
     }
     print("PASS FAST COUNTS bytes",large.utf8.count,"baseline ms",old,"fast ms",new,"median ratio",old.sorted()[1]/new.sorted()[1])
+    let mixed = String(repeating:"hello_1 世界🙂\r\n",count:100000)
+    old.removeAll(); new.removeAll()
+    for _ in 0..<3 {
+        let baseline = measure { ReferenceCounts(mixed).values }
+        let fast = measure { TextCounts(mixed).values }
+        verify(baseline.0 == fast.0)
+        old.append(baseline.1); new.append(fast.1)
+    }
+    print("PASS MIXED COUNTS bytes",mixed.utf8.count,"baseline ms",old,"fast ms",new,"median ratio",old.sorted()[1]/new.sorted()[1])
+
 }

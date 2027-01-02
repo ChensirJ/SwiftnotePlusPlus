@@ -275,7 +275,7 @@ Characters are extended grapheme clusters, so a joined emoji counts once. Words 
 
 ### Statistics benchmark
 
-Run `bash Source/benchmark-counts.sh` to compare the current counter with dev.46 using optimized Swift. The fixture is 10,800,000 bytes of repeated ASCII source with CRLF. The test checks six counts, including grapheme clusters. The reported median covers counting only, not loading, drawing or Unicode-heavy documents. Non-ASCII text uses the Unicode implementation.
+Run `bash Source/benchmark-counts.sh` to compare six statistics against Swift Character iteration. The optimized build measures three runs on 10.8 MB of ASCII source and 2 MB of repeated `hello_1 世界🙂` lines with CRLF. On one Mac the mixed sample took 2.56 ms versus 113.18 ms (medians, counting only). This is a synthetic workload, not a guarantee. The mixed fast path accepts ASCII, common Han characters and selected punctuation and emoji. Combining marks, joined emoji and other unsupported scalars trigger full grapheme counting from the start.
 
 ### File paths and source locations
 
