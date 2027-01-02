@@ -58,6 +58,7 @@ func checkProductionTransport() throws {
                 try JSONSerialization.jsonObject(with:Data(text(id).utf8)) as! Object
             }
             let names = (body(2)["tools"] as! [Object]).compactMap { $0["name"] as? String }
+            verify(names.contains("count_text"))
             verify(names.contains("replace_selection") == (i != 0))
             verify(text(3) == "2: two 中国" && (replies[3]["error"] as? Object)?["code"] as? Int == -32602)
             let symbols = try payload(5)["symbols"] as! [Object]

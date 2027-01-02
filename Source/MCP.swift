@@ -123,13 +123,15 @@ final class MCPServer {
         list.append(tool("document_info","JSON: revision, totalUTF16, lineCount (including empty final line), endsWithNewline and mode. No path or text."+version,["revision":string]))
         list.append(tool("resolve_position","JSON: convert 1-based line and UTF-16 column (default 1) to zero-based offset and lineOffset; lineLength excludes endingLength. Rejects split surrogate pairs and columns beyond end of line."+version,["line":positive,"column":positive,"revision":string],["line"]))
         list.append(tool("document_symbols","JSON: declaration names, kind, 1-based line/column and 0-based UTF-16 offset/length. Up to 100; continue with nextStart. Filter by name (case insensitive)."+version,["start":positive,"query":string,"revision":string]))
-        list.append(tool("search_text","Literal multiline search. Defaults: caseSensitive=true, wholeWord=false. Keep both options unchanged across pages. JSON non-overlapping matches: 1-based line and UTF-16 column, zero-based UTF-16 offset and length. Query: 1–4096 UTF-16 units. Continue with nextOffset as offset and the same query + revision. Read context with read_range."+version,[
+        var searchFields:Object = [
             "caseSensitive":["type":"boolean","default":true] as Object,
             "wholeWord":["type":"boolean","default":false] as Object,
             "query":["type":"string","minLength":1,"maxLength":4096] as Object,
             "offset":["type":"integer","minimum":0] as Object,
-            "limit":["type":"integer","minimum":1,"maximum":100] as Object,
-            "revision":string],["query"]))
+            "revision":string]
+        list.append(tool("count_text","Count non-overlapping literal matches from offset (zero-based UTF-16, default 0) to EOF. Same options as search_text. Returns count, revision and totalUTF16 only; no previews or pagination."+version,searchFields,["query"]))
+        searchFields["limit"] = ["type":"integer","minimum":1,"maximum":100] as Object
+        list.append(tool("search_text","Literal multiline search. Defaults: caseSensitive=true, wholeWord=false. Keep both options unchanged across pages. JSON non-overlapping matches: 1-based line and UTF-16 column, zero-based UTF-16 offset and length. Query: 1–4096 UTF-16 units. Continue with nextOffset as offset and the same query + revision. Read context with read_range."+version,searchFields,["query"]))
         let radius:Object = ["type":"integer","minimum":0,"maximum":50,"default":3]
         list.append(tool("read_context","JSON: original text around a search or symbol offset. Zero-based UTF-16 offset required. before/after count neighboring lines, 0–50 each, default 3. Includes line endings. line/column identify the anchor; startLine/startColumn identify the returned text (1-based). Up to 65536 UTF-16 units; clippedBefore/After flag partial windows."+version,["offset":["type":"integer","minimum":0] as Object,"before":radius,"after":radius,"revision":string],["offset"]))
         list.append(tool("read_range","JSON: exact unnumbered text starting at zero-based UTF-16 offset. Default 4096, max 65536 units. Continue at nextOffset; never split surrogate pairs."+version,["offset":["type":"integer","minimum":0] as Object,"length":["type":"integer","minimum":1,"maximum":65536] as Object,"revision":string]))
@@ -150,7 +152,7 @@ final class MCPServer {
               params["arguments"] == nil || params["arguments"] is Object else { throw MCPError.invalid }
         let args = params["arguments"] as? Object ?? [:]
         switch name {
-        case "document_info","resolve_position","read_lines","document_symbols","read_range","search_text","read_context":
+        case "document_info","resolve_position","read_lines","document_symbols","read_range","search_text","count_text","read_context":
             func boolean(_ key:String,_ fallback:Bool) throws -> Bool {
                 guard let raw = args[key] else { return fallback }
                 guard CFGetTypeID(raw as CFTypeRef) == CFBooleanGetTypeID(),
@@ -165,6 +167,7 @@ final class MCPServer {
             }
             let allowed:Set<String> = name == "document_info" ? ["revision"] :
                 name == "resolve_position" ? ["line","column","revision"] :
+                name == "count_text" ? ["query","offset","revision","caseSensitive","wholeWord"] :
                 name == "search_text" ? ["query","offset","limit","revision","caseSensitive","wholeWord"] :
                 name == "read_context" ? ["offset","before","after","revision"] :
                 name == "read_range" ? ["offset","length","revision"] :
@@ -199,6 +202,16 @@ final class MCPServer {
                     let location = try reader.resolve(line:integer("line",0,1,Int(Int32.max)),
                                                       column:integer("column",1,1,Int(Int32.max)))
                     response.merge(location) { current,_ in current }
+                } else if name == "count_text" {
+                    let offset = try integer("offset",0,0,s.length)
+                    guard !query.isEmpty, query.utf16.count <= 4096,
+                          offset == s.length || !(0xDC00...0xDFFF).contains(s.character(at:offset))
+                    else { throw MCPError.invalid }
+                    let spec = try SearchSpec(query:query,sensitive:boolean("caseSensitive",true),
+                                              words:boolean("wholeWord",false))
+                    let task = try SearchTask(spec,countOnly:true)
+                    try task.scan(SearchSource(s as String,range:NSRange(location:offset,length:s.length-offset)))
+                    response["count"] = task.result.total
                 } else if name == "search_text" {
                     let page = try reader.search(query,from:integer("offset",0,0,s.length),limit:integer("limit",100,1,100),
                         caseSensitive:boolean("caseSensitive",true),wholeWord:boolean("wholeWord",false))

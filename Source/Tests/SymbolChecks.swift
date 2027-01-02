@@ -100,6 +100,20 @@ func testSymbols() throws {
     let many = LineReader(String(repeating:"miss\nhit hit\n",count:105))
     verify(many.read(start:1,query:"hit") == (1...100).map { "\($0*2): hit hit" }.joined(separator:"\n"))
     print("PASS MCP SPARSE skipped lines, start, distinct rows, 100 row cap, mixed endings and final empty line")
+    let totals = try call("count_text",["query":"DEMO","caseSensitive":false,"revision":"0"])
+    verify(totals["count"] as? Int == 105 && Set(totals.keys) == ["count","revision","totalUTF16"])
+    let remaining = try call("count_text",["query":"demo","offset":next])
+    verify(remaining["count"] as? Int == matches.count)
+    let wholeCount = try call("count_text",["query":"demo","wholeWord":true])
+    verify(wholeCount["count"] as? Int == 0)
+    let pairs = try call("count_text",["query":"xx"])
+    verify(pairs["count"] as? Int == 900)
+    for bad:Object in [[:],["query":""],["query":"x","offset":1801],["query":"x","offset":false],
+                       ["query":"x","limit":10],["query":"x","path":"other"],["query":"x","wholeWord":0],
+                       ["query":String(repeating:"🙂",count:2049)]] {
+        _ = try call("count_text",bad,invalid:true)
+    }
+    print("PASS MCP COUNT non-overlap, paging parity, whole words, privacy and strict argument validation")
     let dense = try LineReader("aaaaa").search("aa",from:0,limit:1)
     verify(dense["nextOffset"] as? Int == 2)
     print("PASS MCP search_text exact UTF16 positions, multiline, 100+5 pagination, scope, bounds")

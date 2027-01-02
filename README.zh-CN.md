@@ -137,6 +137,7 @@ Swiftnote++ 是一款受 [Notepad++](https://github.com/notepad-plus-plus/notepa
 - **`document_info`** 返回版本、共享模式、UTF-16 长度、行数和末尾换行标记，不返回正文或路径。空文件按一行计算，末尾换行会增加一个空行。
 - **`resolve_position`** 将从 1 开始的行号和 UTF-16 列号（默认第 1 列）转为从 0 开始的偏移量。例如传入 `{"line":2,"column":5}`，再把返回的 `offset` 与 `revision` 一起交给 `read_context`。不允许定位到代理对中间或超过行尾插入点。制表符计一个单位，不按显示宽度计算。
 - **`read_context`** 使用搜索命中或符号的 UTF-16 偏移量 `offset`（从 0 开始）。传入同一响应的 `revision` 可拒绝过期结果。例如对快照调用 `{"offset":9,"before":0,"after":1,"revision":"0"}` 会读取命中行与下一行。前后默认各 3 行，可分别设置为 0–50。结果保留原始换行符，标明命中行列和返回范围。长行最多返回 65,536 个 UTF-16 单元，用 `clippedBefore` 和 `clippedAfter` 判断两端是否被截断。
+- **`count_text`** 一次请求统计不重叠的字面量匹配，不返回正文、路径或命中位置。例如 `{"query":"note","caseSensitive":false,"wholeWord":true}`。结果仅包含 `count`、`revision` 和 `totalUTF16`。可用从零开始的 UTF-16 偏移量 `offset` 指定统计起点。查看命中位置时可向 `search_text` 传入同一版本号。
 - **`search_text`** 按字面量搜索，支持跨行，默认区分大小写。传入 `{"query":"note","caseSensitive":false,"wholeWord":true}` 可匹配 `Note`，跳过 `notebook` 和 `note_id`。全词边界与编辑器查找面板一致。翻页时用 `nextOffset` 作为 `offset`，保持查询、选项和版本号不变。可用 `read_context` 查看命中位置的上下文。
 - **`--mcp-editor`** 打开独立编辑器进程，跳过 macOS 旧窗口恢复。受信任的客户端能看到未保存修改。选中文字后调用 `get_selection`，将返回的 token、原文 `expected` 和替换值 `text` 传给 `replace_selection`。移动选区或修改正文后令牌失效。用 ⌘Z 撤销，⌘S 手动保存。
 - 两个模式均使用 stdio，只接受一个不超过 32 MiB 的普通文本文件。工具不能改读其他路径或写盘。可从文件菜单停止共享。
