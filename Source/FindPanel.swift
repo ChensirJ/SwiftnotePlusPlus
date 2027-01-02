@@ -58,6 +58,9 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
     private let folder = NSButton()
     private var root:URL?
     let table = ResultTable()
+    let resultFilter = NSSearchField()
+    let filteredCount = NSTextField(labelWithString:"")
+    private var listed:[SearchHit] = []
     let countButton = NSButton()
     private(set) var lastCount:Int?
     private let info = NSTextField(labelWithString:"")
@@ -152,10 +155,22 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         table.target = self
         table.doubleAction = #selector(visitClicked)
         scroll.documentView = table
-        add(scroll,16,44,728,287,[.width,.height])
+        add(scroll,16,80,728,251,[.width,.height])
+        resultFilter.placeholderString = ui("筛选结果：文档名或匹配行预览","Filter results by document or line preview")
+        resultFilter.setAccessibilityLabel(ui("筛选搜索结果","Filter search results"))
+        resultFilter.target = self
+        resultFilter.action = #selector(filterResults)
+        resultFilter.sendsWholeSearchString = false
+        resultFilter.sendsSearchStringImmediately = false
+        resultFilter.isEnabled = false
+        add(resultFilter,16,46,360,26,[.width,.maxYMargin])
+        filteredCount.textColor = .secondaryLabelColor
+        filteredCount.font = .systemFont(ofSize:12)
+        filteredCount.alignment = .right
+        add(filteredCount,382,47,360,20,[.minXMargin,.maxYMargin])
         info.textColor = .secondaryLabelColor
         info.lineBreakMode = .byTruncatingTail
-        add(info,18,12,608,22,[.width])
+        add(info,18,8.5,608,22,[.width])
         button(countButton,ui("仅计数","Count Only"),#selector(countMatches),628,7,116)
         countButton.autoresizingMask = [.minXMargin]
         countButton.toolTip = ui("仅统计匹配总数，不生成结果预览","Count all matches without building result previews")
@@ -240,9 +255,10 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
     // Display and navigation
     private func display(_ rows:[SearchHit]) {
         lastCount = nil
-        hits = rows
-        table.deselectAll(nil)
-        table.reloadData()
+        listed = rows
+        resultFilter.stringValue = ""
+        resultFilter.isEnabled = !rows.isEmpty
+        filterResults()
         let groups = Dictionary(grouping:rows,by: { $0.identity })
         for case let note as Note in docs.documents {
             guard let editor = note.editor else { continue }
@@ -253,6 +269,21 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
                 }.map(\.range)
             } else if !editor.matches.isEmpty { editor.matches = [] }
         }
+    }
+
+    // Keep scope, replacement, bookmarks and source highlights independent
+    // of this presentation-only filter. Never re-scan a document or folder.
+    @objc func filterResults() {
+        let term = resultFilter.stringValue
+        hits = term.isEmpty ? listed : listed.filter {
+            $0.title.localizedCaseInsensitiveContains(term) ||
+            $0.preview.localizedCaseInsensitiveContains(term)
+        }
+        filteredCount.stringValue = term.isEmpty ? "" :
+            ui("显示 \(hits.count) / \(listed.count) 条 · 不影响替换范围",
+               "\(hits.count) of \(listed.count) listed · Replace scope unchanged")
+        table.deselectAll(nil)
+        table.reloadData()
     }
 
     func controlTextDidChange(_ notification:Notification) {
@@ -451,7 +482,7 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
                 }
                 do { try note.showPage(page) } catch { info.stringValue = error.localizedDescription; return }
                 guard note.pages?.current == page else { return }
-                note.editor.matches = hits.filter { $0.page == page }.map(\.range)
+                note.editor.matches = listed.filter { $0.page == page }.map(\.range)
             } else if note?.revision != hit.revision { info.stringValue = ui("文档已变化，请重新搜索","Document changed. Search again."); return }
             reveal(note)
         } else if let url = hit.url {

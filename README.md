@@ -324,6 +324,10 @@ Use **⌘B** on each target line. In **Search**, choose **Cut Bookmarked Lines**
 
 ### Copy search results
 
+**Filter the list without searching again.** Type a document name or part of a line preview in the field below the table. Filtering is case-insensitive and only checks the listed previews (up to 5,000), not the full files. Copy All Listed Results uses the filtered rows. **Replace All and Bookmark still use the original search scope.** Clear the filter to restore the list.
+
+![Filtering results across open documents](Filtered.png)
+
 Open Advanced Find with **⌥⌘F**. Click a result, then use **⌘-click** or **Shift-click** to select rows. **⌘C** copies the displayed previews in list order, prefixed by document name and 1-based line and UTF-16 column. Press Return to visit the first selected match or double-click a specific row.
 
 Right-click to copy all listed previews (up to 5,000) or just the unique local file paths in the selection. Path copying skips rows without a file URL and paths containing line breaks. If no eligible paths remain, the clipboard is left unchanged. A new result set clears the old selection.
