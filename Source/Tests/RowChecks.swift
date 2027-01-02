@@ -51,6 +51,22 @@ func testRowTools() throws {
     d.switchMode(2)
     _ = t.emacsKey(";",mods:.option,code:41)
     verify(t.string == "  let x = 1\n\tfoo()\n")
+    for (source,point,result,caret) in [
+        ("abc\n \n\t\nxyz",1,"abc\nxyz",1),
+        ("a\r\n \r\n\t\r\nb",6,"a\r\n\r\nb",3),
+        ("a\n\nb",2,"a\nb",2),
+        ("\n\nA",1,"\nA",0),
+        ("a\n  ",3,"a\n",2),
+        ("a\n",2,"a\n",2),
+        ("a\nb",0,"a\nb",0)
+    ] {
+        t.string = source
+        t.cursor(point)
+        verify(t.emacsKey("x",mods:.control,code:7))
+        verify(t.emacsKey("o",mods:.control,code:31))
+        verify(t.string == result && t.selectedRange() == NSRange(location:caret,length:0))
+    }
+    print("PASS Emacs delete-blank-lines: 7 cases")
     d.switchMode(0)
     let big = String(repeating:"item03\nitem01\nitem02\n",count:10000)
     t.string = big

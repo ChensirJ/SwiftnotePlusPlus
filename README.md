@@ -215,6 +215,8 @@ Use `:%s/old/new/gi` to replace all occurrences ignoring case. Try `:%s/old//gn`
 
 **Vim marks:** set a local mark with `ma`, then use `'a` to return to the marked line. See [exact jumps, operators and removal](Keymaps.md).
 
+In Emacs mode, **⌃X ⌃O** removes blank lines below the current text line. On a blank line it collapses a run to one, or removes a single blank line.
+
 **Emacs numeric arguments:** ⌃U 3 ⌃N moves down three lines. ⌥3 ⌥F advances three words. [Supported commands and examples](Keymaps.md).
 
 ### Sort by number

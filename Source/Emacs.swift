@@ -113,6 +113,7 @@ extension Editor {
             case (true,"u"),(true,"l"):
                 guard r.length > 0 else { NSSound.beep(); return true }
                 convertCase(key == "u" ? .upper : .lower,r,landing:.select)
+            case (true,"o"): deleteBlankLinesEmacs(p)
             case (true,"t"): transposeLinesEmacs(p)
             case (true,"s"): doc?.save(nil)
             case (true,"f"): docs.selectFiles(nil)

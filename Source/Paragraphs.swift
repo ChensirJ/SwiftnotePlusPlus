@@ -6,6 +6,33 @@ extension Editor {
             options:[],range:line.body).location == NSNotFound
     }
 
+    func deleteBlankLinesEmacs(_ point:Int) {
+        guard isEditable, !hasMarkedText(), multi.isEmpty, !transforming else { return }
+        let current = row(at:point)
+        let onBlank = blankRow(current)
+        var first = current
+        if onBlank {
+            while first.start > 0 {
+                let prior = row(at:previous(first.start))
+                guard blankRow(prior) else { break }
+                first = prior
+            }
+        }
+        var end = current.end
+        while end < backing.length {
+            let following = row(at:end)
+            guard blankRow(following), following.end > end else { break }
+            end = following.end
+        }
+        let start = onBlank ? first.start : current.end
+        guard start < end else { return }
+        // Preserve the first actual line terminator, including CRLF.
+        let keep = onBlank && end > first.end
+        let separator = keep ? backing.substring(with:span(first.content,first.end)) : ""
+        emacs.cancel()
+        replace(span(start,end),with:separator,caret:onBlank ? start : point)
+    }
+
     // Walk logical lines, not wrapped fragments. Skip the separator under point
     // before looking for the next paragraph boundary.
     func paragraphBoundary(_ point:Int,backward:Bool,count:Int = 1) -> Int {

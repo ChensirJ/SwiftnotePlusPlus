@@ -26,6 +26,7 @@ Select Emacs with ⌥⌘3. Meta maps to Option. Each operation supports ⌘Z. Th
 | Keys | English | 中文 |
 |---|---|---|
 | ⌥T | Transpose adjacent words, keeping separators | 交换相邻单词，保留分隔符 |
+| ⌃X then ⌃O | Delete blank lines below text; collapse a blank run or remove a lone blank line | 删除正文下方空行；在空行上合并连续空行或删除单个空行 |
 | ⌃X then ⌃T | Transpose current and previous lines | 与上一行交换，保留原换行位置 |
 | ⌥⇧6 (US layout) | Join with previous line | 向上合并行 |
 
