@@ -196,6 +196,8 @@ Use View → Fold All (⌃⌥⌘[) or Fold at Level (1–7) to collapse indentat
 
 Enable **Format → Auto-Close Brackets** for the current document (off by default). Type `(`, `[` or `{` to insert a pair or wrap selected text. Type the matching closer to step over it. Backspace inside an empty generated pair removes both characters. Only the latest 128 pending pairs are tracked. Pasting, marked text, multiple cursors and macro recording/playback bypass pairing.
 
+Set the default for future tabs under **⌘, → Editing → Auto-close brackets**. Restoring a session restores each tab’s switch, not its pending pairs.
+
 ### HTML, XML and SVG
 
 Use ⌃⌘M to jump between explicit opening and closing tags, or ⌃⇧⌘M to select the entire element. In Vim mode, use % to jump and d% to delete the pair and its contents. ⌘/ toggles a markup comment. MCP document_symbols lists the first matching opening tag on each line.

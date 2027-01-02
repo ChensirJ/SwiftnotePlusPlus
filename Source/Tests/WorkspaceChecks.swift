@@ -14,6 +14,7 @@ func testWorkspace() throws {
     doc.editor.indentation.width = 2
     doc.toggleSmartHighlight(nil)
     doc.toggleInvisibles(nil)
+    doc.toggleBrackets(nil)
     doc.toggleNumbers(nil)
     doc.toggleWrap(nil)
     doc.zoom(3)
@@ -53,6 +54,7 @@ func testWorkspace() throws {
     guard let opened = docs.document(for:url) as? Note else { verify(false); return }
     verify(!opened.editor.smartHighlight)
     verify(opened.editor.showInvisibles)
+    verify(opened.editor.autoBrackets && opened.editor.typedPairs.isEmpty)
     verify(opened.editor.indentation.width == 2)
     verify(opened.editor.mode == 2 && opened.gutter.isHidden && opened.language == .lisp)
     verify(opened.editor.font?.pointSize == 18 && opened.editor.textContainer?.widthTracksTextView == false)

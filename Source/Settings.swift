@@ -4,6 +4,12 @@ struct EditorDefaults:Codable,Equatable {
     var mode = 0, size = 15, width = 4
     var wrap = true, numbers = true, indent = true, tabs = false
     var suggest = false, smart = true, whitespace = false, preview = false
+    // Optional storage keeps v1 preferences readable without resetting other fields.
+    var autoBrackets:Bool?
+    var brackets:Bool {
+        get { autoBrackets ?? false }
+        set { autoBrackets = newValue ? true : nil }
+    }
     static let key = "Swiftnote.editorDefaults.v1"
 #if SELF_TEST
     static let store = UserDefaults(suiteName:"local.swiftnote.test."+UUID().uuidString)!
@@ -26,6 +32,7 @@ struct EditorDefaults:Codable,Equatable {
         t.smartHighlight = smart
         t.showInvisibles = whitespace
         t.autoSuggest = suggest
+        t.autoBrackets = brackets
         if t.mode != mode { doc.switchMode(mode) }
         if t.textContainer?.widthTracksTextView != wrap { doc.toggleWrap(nil) }
         if doc.gutter.isHidden == numbers { doc.toggleNumbers(nil) }
@@ -42,7 +49,7 @@ final class SettingsPanel:NSObject {
     let mode = NSPopUpButton(), size = NSPopUpButton(), width = NSPopUpButton()
     private var switches:[(NSButton,WritableKeyPath<EditorDefaults,Bool>)] = []
     override init() {
-        window = NSWindow(contentRect:NSRect(x:0,y:0,width:506,height:474),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+        window = NSWindow(contentRect:NSRect(x:0,y:0,width:506,height:503),styleMask:[.titled,.closable],backing:.buffered,defer:false)
         super.init()
         window.title = ui("编辑器设置","Editor Settings")
         window.isReleasedWhenClosed = false
@@ -73,16 +80,17 @@ final class SettingsPanel:NSObject {
             line.frame = NSRect(x:26,y:y,width:454,height:1)
             root.addSubview(line)
         }
-        label(ui("新文档与新打开的文件","New and newly opened documents"),438,true)
-        popup(mode,ui("默认键位","Key bindings"),["macOS","Vim","Emacs"],399)
-        popup(size,ui("编辑器字号","Editor font size"),(9...48).map { String($0)+" pt" },365)
-        popup(width,ui("缩进宽度","Indent width"),["2","4","8"],331)
-        rule(310)
-        label(ui("编辑","Editing"),276,true)
-        check(ui("自动缩进","Auto-indent"),\.indent,24,246)
-        check(ui("使用制表符缩进","Indent with tabs"),\.tabs,260,246)
-        check(ui("自动补全建议","Automatic suggestions"),\.suggest,24,217)
-        check(ui("高亮相同单词","Highlight matching words"),\.smart,260,217)
+        label(ui("新文档与新打开的文件","New and newly opened documents"),467,true)
+        popup(mode,ui("默认键位","Key bindings"),["macOS","Vim","Emacs"],428)
+        popup(size,ui("编辑器字号","Editor font size"),(9...48).map { String($0)+" pt" },394)
+        popup(width,ui("缩进宽度","Indent width"),["2","4","8"],360)
+        rule(339)
+        label(ui("编辑","Editing"),305,true)
+        check(ui("自动缩进","Auto-indent"),\.indent,24,275)
+        check(ui("使用制表符缩进","Indent with tabs"),\.tabs,260,275)
+        check(ui("自动补全建议","Automatic suggestions"),\.suggest,24,246)
+        check(ui("高亮相同单词","Highlight matching words"),\.smart,260,246)
+        check(ui("自动补全括号","Auto-close brackets"),\.brackets,24,217)
         rule(198)
         label(ui("显示","Display"),165,true)
         check(ui("自动换行","Wrap lines"),\.wrap,24,135)
@@ -93,10 +101,12 @@ final class SettingsPanel:NSObject {
         let hint = NSTextField(wrappingLabelWithString:ui("自动保存，不改变当前标签页。恢复会话时优先使用会话中的设置。","Saved automatically. Open tabs stay unchanged. Restored tabs use their saved settings."))
         hint.font = .systemFont(ofSize:12)
         hint.textColor = .secondaryLabelColor
-        hint.frame = NSRect(x:26,y:13,width:300,height:53)
+        hint.preferredMaxLayoutWidth = 300
         root.addSubview(hint)
         let reset = NSButton(title:ui("恢复默认值","Restore Defaults"),target:self,action:#selector(restore))
         reset.frame = NSRect(x:333,y:24,width:150,height:32)
+        let height = ceil(hint.fittingSize.height)
+        hint.frame = NSRect(x:26,y:reset.frame.midY-height/2,width:300,height:height)
         root.addSubview(reset)
         window.center()
         refresh()

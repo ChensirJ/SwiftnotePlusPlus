@@ -14,6 +14,7 @@ struct Workspace:Codable {
         let path:String
         let folder:String?
         let autoSuggest:Bool?
+        let autoBrackets:Bool?
         let indentation:Indentation?
         let mode:Int
         let language:String
@@ -32,6 +33,7 @@ struct Workspace:Codable {
             path = url.path
             folder = note.explorer.flatMap { $0.isHidden ? nil : $0.root.url.path }
             autoSuggest = t.autoSuggest
+            autoBrackets = t.autoBrackets
             indentation = t.indentation
             mode = t.mode
             language = note.language.rawValue
@@ -53,6 +55,8 @@ struct Workspace:Codable {
             t.smartHighlight = smartHighlight ?? true
             t.showInvisibles = invisibles ?? false
             t.autoSuggest = autoSuggest ?? false
+            t.autoBrackets = autoBrackets ?? false
+            t.typedPairs.removeAll()
             if let indentation { t.indentation = indentation }
             note.switchMode(mode)
             if let folder, Workspace.isLocalItem(folder,directory:true) {
