@@ -486,9 +486,41 @@ extension Editor {
     }
 }
 
+enum ExAddress {
+    private static let atom = #"(?:[0-9]+|[.$])(?:[+-][0-9]*)?|[+-][0-9]*"#
+    static let prefix = #"^(%|'<,'>|(?:\#(atom))(?:,(?:\#(atom)))?)?"#
+}
+
+extension Editor {
+    // Resolve both comma-separated addresses relative to the original point.
+    // Never treat the empty position after a final newline as an extra Ex line.
+    func exOffset(_ token:Substring,current:Int,doc:Note) -> Int? {
+        guard token.utf8.count <= 64 else { return nil }
+        let base = token.prefix { $0 != "+" && $0 != "-" }
+        let suffix = token.dropFirst(base.count)
+        let offset:Int
+        if base == "$" || base == "." || base.isEmpty {
+            let limit = backing.length == 0 ? 0 : previous(backing.length)
+            offset = row(at:base == "$" ? limit : min(current,limit)).start
+        } else {
+            guard let n = Int(base), n > 0, n <= backing.length || n == 1,
+                  let start = doc.offset(line:n), start == 0 || start < backing.length else { return nil }
+            offset = start
+        }
+        guard let sign = suffix.first else { return offset }
+        let digits = suffix.dropFirst()
+        guard let delta = digits.isEmpty ? 1 : Int(digits), delta <= backing.length else { return nil }
+        let line = doc.position(offset).0
+        let target = line + (sign == "-" ? -delta : delta)
+        guard target > 0, let start = doc.offset(line:target),
+              start == 0 || start < backing.length else { return nil }
+        return start
+    }
+}
+
 extension Editor {
     private static let lineCommand = try! NSRegularExpression(pattern:
-        #"^(%|'<,'>|(?:[0-9]+|[.$])(?:,(?:[0-9]+|[.$]))?)?\h*(d(?:elete)?|y(?:ank)?)(?:\h+([a-zA-Z_]))?(?:\h+([0-9]+))?\z"#)
+        #"\#(ExAddress.prefix)\h*(d(?:elete)?|y(?:ank)?)(?:\h+([a-zA-Z_]))?(?:\h+([0-9]+))?\z"#)
 
     func executeLineCommand(_ input:String,doc:Note) -> Bool {
         let raw = input as NSString
@@ -511,10 +543,7 @@ extension Editor {
         let last = row(at:previous(length)).start
         let current = min(last,row(at:selection.location).start)
         func position(_ token:Substring) -> Int? {
-            if token == "." { return current }
-            if token == "$" { return last }
-            guard let n = Int(token), n > 0, let pos = doc.offset(line:n), pos <= last else { return nil }
-            return pos
+            exOffset(token,current:selection.location,doc:doc)
         }
         var first = current, end = current
         switch field(1) ?? (vim.anchor == nil ? "." : "'<,'>") {

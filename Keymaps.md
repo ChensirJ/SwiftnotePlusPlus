@@ -192,6 +192,10 @@ Use **:** in Normal or Visual mode. Without an address the command acts on the c
 
 | Command | English | 中文 |
 |---|---|---|
+| `:-1,+1d` | Delete the previous, current and next lines | 删除前一行、当前行和后一行 |
+| `:.+1,$-1y a` | Yank from the next through the penultimate line into register a | 从下一行复制到倒数第二行，写入寄存器 a |
+| `:2,$-sort` | Sort all but the first and last lines | 保留首尾两行，排序中间的行 |
+| `:+,$s/foo/bar/g` | Replace from the next line through EOF | 从下一行到文末替换全部匹配 |
 | `:2,4delete` | Delete lines 2 through 4. Undo with ⌘Z. | 删除第 2 至 4 行，用 ⌘Z 撤销。 |
 | `:.,$yank a` | Copy the current line through the last line to register a. Use `"ap` to paste. | 将当前行至末行复制到寄存器 a，按 `"ap` 粘贴。 |
 | `:%y` | Yank all lines into the unnamed register. | 将全文逐行复制到无名寄存器。 |

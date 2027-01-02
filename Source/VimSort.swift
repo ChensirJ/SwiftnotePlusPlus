@@ -1,7 +1,7 @@
 import Cocoa
 
 extension Editor {
-    private static let sortSyntax = try! NSRegularExpression(pattern:#"^(%|'<,'>|(?:[0-9]+|[.$])(?:,(?:[0-9]+|[.$]))?)?\s*sort(!)?(?:\s+([nifu\t ]+))?$"#)
+    private static let sortSyntax = try! NSRegularExpression(pattern:#"\#(ExAddress.prefix)\s*sort(!)?(?:\s+([nifu\t ]+))?$"#)
 
     func vimSort(_ value:String,doc:Note) {
         let raw = value as NSString
@@ -33,10 +33,7 @@ extension Editor {
             area = selectedRows(selection)
         default:
             func position(_ token:Substring) -> Int? {
-                if token == "." { return row(at:selection.location).start }
-                if token == "$" { return row(at:backing.length).start }
-                guard let n = Int(token), n > 0 else { return nil }
-                return doc.offset(line:n)
+                exOffset(token,current:selection.location,doc:doc)
             }
             let parts = address.split(separator:",")
             guard let first = position(parts[0]), let last = position(parts[parts.count-1]), first <= last else { return invalid() }

@@ -7,7 +7,7 @@ struct Substitute {
     let parts:[Part]
     let global:Bool
     let countOnly:Bool
-    static let head = try! NSRegularExpression(pattern:#"^(%|'<,'>|(?:[0-9]+|[.$])(?:,(?:[0-9]+|[.$]))?)?s(?:ubstitute)?([/#|!:;@~])"#)
+    static let head = try! NSRegularExpression(pattern:#"\#(ExAddress.prefix)s(?:ubstitute)?([/#|!:;@~])"#)
     init?(_ command:String,ending:String) {
         let raw = command as NSString
         guard raw.length <= 8192,let m = Self.head.firstMatch(in:command,range:NSRange(location:0,length:raw.length)) else { return nil }
@@ -114,11 +114,8 @@ extension Editor {
             guard selection.length > 0 else { NSSound.beep(); return }
             area = selectedRows(selection)
         default:
-            func position(_ address:Substring) -> Int? {
-                if address == "." { return row(at:selection.location).start }
-                if address == "$" { return row(at:backing.length).start }
-                guard let line = Int(address), line > 0 else { return nil }
-                return doc.offset(line:line)
+            func position(_ token:Substring) -> Int? {
+                exOffset(token,current:selection.location,doc:doc)
             }
             let bounds = plan.range.split(separator:",")
             guard let a = position(bounds.first!),let b = position(bounds.last!),a <= b else {

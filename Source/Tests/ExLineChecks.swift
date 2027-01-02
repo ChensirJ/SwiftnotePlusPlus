@@ -12,6 +12,10 @@ func testExLines() {
         t.setSelectedRange(selection)
         t.undoManager?.removeAllActions()
         t.executePrompt(cmd,vim:true,doc:d)
+        let deadline = Date().addingTimeInterval(5)
+        while t.transforming && Date() < deadline { RunLoop.main.run(until:Date().addingTimeInterval(0.01)) }
+        verify(!t.transforming)
+        if t.string != expected { print("EX mismatch",cmd,t.string.debugDescription,expected.debugDescription) }
         verify(t.string.utf8.elementsEqual(expected.utf8))
         if input != expected {
             t.undoManager?.undo()
@@ -19,6 +23,17 @@ func testExLines() {
         } else { verify(t.undoManager?.canUndo != true) }
     }
     let lines = "one\ntwo\nthree\nfour\nfive"
+    let middle = NSRange(location:8,length:0)
+    run(lines,":-1,+1d","one\nfive",middle)
+    run(lines,":.+1,$-1y a",lines,middle)
+    verify(t.vim.clip("a")?.text == "four\n")
+    run("首🙂\r\nB\r\nC\r\n",":$-d","首🙂\r\nC\r\n")
+    run("x\nc\nb\nz",":1+1,$-1sort","x\nb\nc\nz")
+    run("x\nx\nx\nx\n",":+,$-1s/x/y/","x\ny\ny\nx\n")
+    for command in [":-d",":$+1d",":3,1d",":1+999999999999999999999999d",":$+sort",":-s/o/x/"] {
+        run(lines,command,lines)
+    }
+    print("PASS EX RELATIVE delete, yank, sort, substitute, CRLF, bounds and undo")
     run(lines,":2,3d","one\nfour\nfive")
     verify(t.vim.clip("1")?.text == "two\nthree\n")
     run(lines,":2y a 2",lines)
