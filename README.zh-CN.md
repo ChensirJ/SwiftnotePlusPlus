@@ -136,6 +136,7 @@ Swiftnote++ 是一款受 [Notepad++](https://github.com/notepad-plus-plus/notepa
 ```
 
 - **`--mcp`** 启动时读取一份文件，重启服务刷新快照。用 `read_lines` 查看带行号的预览、`read_range` 读取精确文本、`document_symbols` 定位声明。
+- **`document_statistics`** 只返回行数、单词数、字符数、非空白字符数、UTF-16 单元数、UTF-8 字节数及版本，不返回正文或路径。统计规则与编辑器一致，按版本缓存。传入 `revision` 可拒绝过期读取。UTF-8 字节数针对共享文本，不一定等于磁盘文件大小。
 - **`document_info`** 返回版本、共享模式、UTF-16 长度、行数和末尾换行标记，不返回正文或路径。空文件按一行计算，末尾换行会增加一个空行。
 - **`resolve_position`** 将从 1 开始的行号和 UTF-16 列号（默认第 1 列）转为从 0 开始的偏移量。例如传入 `{"line":2,"column":5}`，再把返回的 `offset` 与 `revision` 一起交给 `read_context`。不允许定位到代理对中间或超过行尾插入点。制表符计一个单位，不按显示宽度计算。
 - **`read_context`** 使用搜索命中或符号的 UTF-16 偏移量 `offset`（从 0 开始）。传入同一响应的 `revision` 可拒绝过期结果。例如对快照调用 `{"offset":9,"before":0,"after":1,"revision":"0"}` 会读取命中行与下一行。前后默认各 3 行，可分别设置为 0–50。结果保留原始换行符，标明命中行列和返回范围。长行最多返回 65,536 个 UTF-16 单元，用 `clippedBefore` 和 `clippedAfter` 判断两端是否被截断。

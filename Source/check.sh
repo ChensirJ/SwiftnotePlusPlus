@@ -41,6 +41,7 @@ cat > "$stage/requests" <<'JSON'
 {"jsonrpc":"2.0","method":"tools/call","id":8,"params":{"name":"read_context","arguments":{"offset":9,"before":0,"after":1}}}
 {"jsonrpc":"2.0","method":"tools/call","id":9,"params":{"name":"document_info","arguments":{}}}
 {"jsonrpc":"2.0","method":"tools/call","id":10,"params":{"name":"resolve_position","arguments":{"line":2,"column":5}}}
+{"jsonrpc":"2.0","method":"tools/call","id":11,"params":{"name":"document_statistics","arguments":{}}}
 JSON
 "$testbin" --integration "$bin" "$stage/requests"
 

@@ -17,7 +17,7 @@ func checkProductionTransport() throws {
     for i in 0..<(1+3*rounds) {
         let mode = i == 0 ? "--mcp" : "--mcp-editor"
         let data = [wire,Data(),first][i%3]
-        let expected = [10,0,1][i%3]
+        let expected = [11,0,1][i%3]
         try fixture.write(to:file)
         let output = root.appendingPathComponent("out")
         try Data().write(to:output)
@@ -48,7 +48,7 @@ func checkProductionTransport() throws {
             verify(response["id"] as? Int == index+1 && response["jsonrpc"] as? String == "2.0")
         }
         if expected > 0 { verify((replies[0]["result"] as? Object)?["protocolVersion"] as? String == "2025-06-18") }
-        if expected == 10 {
+        if expected == 11 {
             func body(_ id:Int) -> Object { replies[id-1]["result"] as! Object }
             func text(_ id:Int) -> String {
                 verify(body(id)["isError"] as? Bool == false)
@@ -67,6 +67,13 @@ func checkProductionTransport() throws {
             verify(symbols.count == 1 && symbols[0]["name"] as? String == "VerifySymbol")
             verify(exact["text"] as? String == "中国" && exact["nextOffset"] as? Int == 11)
             let info = try payload(9), position = try payload(10)
+            let stats = try payload(11)
+            verify(names.contains("document_statistics"))
+            verify(Set(stats.keys) == ["lineCount","words","characters","nonWhitespaceCharacters","totalUTF16","utf8Bytes","revision"])
+            verify(stats["revision"] as? String == info["revision"] as? String)
+            verify(stats["lineCount"] as? Int == 5 && stats["words"] as? Int == 6)
+            verify(stats["utf8Bytes"] as? Int == fixture.count && stats["totalUTF16"] as? Int == fixture.count-4)
+            verify(stats["characters"] as? Int == fixture.count-6 && stats["nonWhitespaceCharacters"] as? Int == fixture.count-13)
             verify(names.contains("document_info") && names.contains("resolve_position"))
             verify(info["mode"] as? String == (i == 0 ? "snapshot":"editor"))
             verify(info["lineCount"] as? Int == 5 && info["endsWithNewline"] as? Bool == true)

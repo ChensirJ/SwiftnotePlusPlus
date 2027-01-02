@@ -297,7 +297,13 @@ func testMCP() throws {
     verify(server.handle(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#) == nil)
     let listed = request("tools/list")["result"] as! Object
     let tools = listed["tools"] as! [Object]
-    verify(tools.count == 10 && tools.contains { $0["name"] as? String == "count_text" })
+    verify(tools.count == 11 && tools.contains { $0["name"] as? String == "count_text" })
+    func stats() -> Object {
+        try! JSONSerialization.jsonObject(with:Data(call("document_statistics").utf8)) as! Object
+    }
+    let initialStats = stats()
+    verify(initialStats["revision"] as? String == "0")
+    verify(request("tools/call",["name":"document_statistics","arguments":["path":"other"]])["error"] != nil)
     verify(call("read_lines",["start":2]) == "2: 旧🙂\n3: beta")
     for invalid in [["start":true] as Object,["path":"other.txt"],["start":0]] {
         verify(request("tools/call",["name":"read_lines","arguments":invalid])["error"] != nil)
@@ -330,6 +336,10 @@ func testMCP() throws {
     verify(counted["count"] as? Int == 1 && Set(counted.keys) == ["count","revision","totalUTF16"])
     let fresh = try! JSONSerialization.jsonObject(with:Data(call("search_text",["query":"新📝","wholeWord":true,"caseSensitive":false]).utf8)) as! Object
     verify((fresh["matches"] as! [[String:Int]]) == [["line":2,"column":1,"offset":7,"length":3]])
+    _ = call("document_statistics",["revision":"0"],error:true)
+    let updatedStats = stats()
+    verify(updatedStats["revision"] as? String != initialStats["revision"] as? String)
+    verify(updatedStats["characters"] as? Int == editor.string.count)
     _ = call("document_info",["revision":"0"],error:true)
     _ = call("resolve_position",["line":2,"revision":"0"],error:true)
     _ = call("read_context",["offset":7,"revision":"0"],error:true)

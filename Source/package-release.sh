@@ -31,7 +31,7 @@ grep -q "^PASS MARKED EDIT " verification.txt
 grep -q "^PASS FAST COUNTS " verification.txt
 grep -q "^PASS NAMED " verification.txt
 grep -q "^PASS RANGE SORT " verification.txt
-grep -q '^PASS --mcp-editor replies=10 EOF exit=0 disk unchanged' verification.txt
+grep -q '^PASS --mcp-editor replies=11 EOF exit=0 disk unchanged' verification.txt
 if grep -Eq '^FAIL|preserving editor state' verification.txt; then exit 1; fi
 (cd Source; grep -E '^[a-f0-9]{64}  ' ../verification.txt | shasum -a 256 -c - | tail -2)
 out=Packages

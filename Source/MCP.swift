@@ -25,6 +25,8 @@ func mcpFile() throws -> URL {
 final class LineReader {
     let text: NSString
     let map = LineMap()
+    // The serial MCP loop replaces this immutable reader on revision changes.
+    lazy var statistics = TextCounts(text as String)
 
     init(_ source:String) { text = source as NSString }
 
@@ -120,6 +122,7 @@ final class MCPServer {
         var list = [tool("read_lines","Read up to 100 numbered lines from the shared document. Optional literal query and 1-based start. Lines truncated at 512 characters or 1024 UTF-16 units.",["start":["type":"integer","minimum":1] as Object,"query":string])]
         let positive:Object = ["type":"integer","minimum":1]
         let version = " Optional revision string rejects stale reads."
+        list.append(tool("document_statistics","JSON: lineCount, words, characters (graphemes), nonWhitespaceCharacters, totalUTF16 and utf8Bytes of shared text, plus revision. Words are runs of letters, numbers or underscore. No text or path."+version,["revision":string]))
         list.append(tool("document_info","JSON: revision, totalUTF16, lineCount (including empty final line), endsWithNewline and mode. No path or text."+version,["revision":string]))
         list.append(tool("resolve_position","JSON: convert 1-based line and UTF-16 column (default 1) to zero-based offset and lineOffset; lineLength excludes endingLength. Rejects split surrogate pairs and columns beyond end of line."+version,["line":positive,"column":positive,"revision":string],["line"]))
         list.append(tool("document_symbols","JSON: declaration names, kind, 1-based line/column and 0-based UTF-16 offset/length. Up to 100; continue with nextStart. Filter by name (case insensitive)."+version,["start":positive,"query":string,"revision":string]))
@@ -152,7 +155,7 @@ final class MCPServer {
               params["arguments"] == nil || params["arguments"] is Object else { throw MCPError.invalid }
         let args = params["arguments"] as? Object ?? [:]
         switch name {
-        case "document_info","resolve_position","read_lines","document_symbols","read_range","search_text","count_text","read_context":
+        case "document_statistics","document_info","resolve_position","read_lines","document_symbols","read_range","search_text","count_text","read_context":
             func boolean(_ key:String,_ fallback:Bool) throws -> Bool {
                 guard let raw = args[key] else { return fallback }
                 guard CFGetTypeID(raw as CFTypeRef) == CFBooleanGetTypeID(),
@@ -165,7 +168,7 @@ final class MCPServer {
                       CFGetTypeID(raw as CFTypeRef) != CFBooleanGetTypeID() else { throw MCPError.invalid }
                 return n
             }
-            let allowed:Set<String> = name == "document_info" ? ["revision"] :
+            let allowed:Set<String> = (name == "document_info" || name == "document_statistics") ? ["revision"] :
                 name == "resolve_position" ? ["line","column","revision"] :
                 name == "count_text" ? ["query","offset","revision","caseSensitive","wholeWord"] :
                 name == "search_text" ? ["query","offset","limit","revision","caseSensitive","wholeWord"] :
@@ -193,7 +196,14 @@ final class MCPServer {
             if name == "read_lines" {
                 result = reader.read(start:start,query:query)
             } else {
-                if name == "document_info" {
+                if name == "document_statistics" {
+                    let counts = reader.statistics
+                    response["lineCount"] = counts.lines
+                    response["words"] = counts.words
+                    response["characters"] = counts.characters
+                    response["nonWhitespaceCharacters"] = counts.visible
+                    response["utf8Bytes"] = counts.bytes
+                } else if name == "document_info" {
                     let (line,column) = reader.map.position(s,at:s.length)
                     response["lineCount"] = line
                     response["endsWithNewline"] = s.length > 0 && column == 1
