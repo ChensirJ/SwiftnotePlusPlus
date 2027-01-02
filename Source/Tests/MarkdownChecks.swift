@@ -33,6 +33,18 @@ func testMarkdown() throws {
     verify(SymbolIndex.scan(exclusions as NSString,language:.markdown).isEmpty)
     verify(MarkdownReader.render(exclusions).string.contains("━━"))
     print("PASS SETEXT Markdown H1/H2, styling, CRLF, Unicode offsets, pagination and exclusions")
+    for kind in [MarkdownAlert.note,.tip,.important,.warning,.caution] {
+        let sample = "> [!\(kind.rawValue)]\r\n> **First**\r\n>\r\n> Second | value\r\n\r\n> Plain"
+        let rendered = MarkdownReader.render(sample)
+        verify(rendered.string.hasPrefix(kind.title+"\nFirst\n\nSecond | value\n"))
+        let panels = PanelIndex(rendered).intersecting(NSRange(location:0,length:rendered.length))
+        verify(panels.count == 2 && panels.first!.tag == "alert:0:"+kind.rawValue && panels.last!.tag == "quote")
+        verify(rendered.attribute(.foregroundColor,at:0,effectiveRange:nil) as? NSColor == kind.color)
+    }
+    let separate = MarkdownReader.render("> [!NOTE]\n> A\n> [!NOTE]\n> B\n\n~~~\n> [!TIP]\n~~~\n> [!OTHER]")
+    verify(separate.string.contains("> [!TIP]") && separate.string.contains("[!OTHER]"))
+    verify(PanelIndex(separate).intersecting(NSRange(location:0,length:separate.length)).count == 4)
+    print("PASS ALERTS five kinds, multiline, blank quote, adjacent cards, inline text and fenced exclusions")
     let server = MCPServer(snapshot:source,language:.markdown)
     _ = server.handle(#"{"jsonrpc":"2.0","id":1,"method":"initialize"}"#)
     let response = server.handle(#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"document_symbols","arguments":{"start":4,"query":"c#"}}}"#)!
@@ -88,7 +100,11 @@ func testMarkdown() throws {
         Field notes · 开发笔记
         ======================
 
-        > Small tools, thoughtfully made.
+        > [!TIP]
+        > Press **⌘K** to find a command.
+
+        > [!IMPORTANT]
+        > Save a copy before editing.
 
         Swift example
         -------------

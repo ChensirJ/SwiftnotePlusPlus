@@ -23,6 +23,8 @@ Swiftnote++ 是一款受 [Notepad++](https://github.com/notepad-plus-plus/notepa
 
 ![原生 Markdown 分栏预览](Markdown.png)
 
+**提示框：** 单独写一行 `> [!TIP]`，后续每行用 `>` 开头，内容就会显示在同一个框里。支持 `NOTE`、`TIP`、`IMPORTANT`、`WARNING` 和 `CAUTION`。围栏代码块里的示例会保留原样。
+
 **代码与列表：** 围栏代码块显示语言标签和复制按钮，复制时不带围栏或标题。Swift、Python 和 JavaScript 等语言支持语法着色。开启自动缩进后，在 Markdown 列表项末尾按回车可续写项目符号、编号或未勾选任务，空项目再按回车退出。
 
 [查看深色模式](Markdown.png.dark.png)

@@ -157,8 +157,11 @@ final class MarkdownReader:NSObject {
                 out.addAttribute(.foregroundColor,value:ReaderInk.token(color),range:NSRange(location:r.location+token.location,length:token.length))
             }
         }
+        var alertTag:String?
         func normal(_ range:NSRange,_ kind:MarkdownIndex.Kind) {
             var value = raw.substring(with:range)
+            if !value.hasPrefix(">") { alertTag = nil }
+            var alertTitle:MarkdownAlert?
             var size:CGFloat = 15
             var strong = false, code = false, quote = false
             let style = NSMutableParagraphStyle()
@@ -197,14 +200,21 @@ final class MarkdownReader:NSObject {
                     return
                 }
                 if value.isEmpty { size = 5; style.paragraphSpacing = 1; style.lineSpacing = 0 }
-                else if value.hasPrefix("> ") {
+                else if value.hasPrefix("> ") || value == ">" || value.hasPrefix(">[!") {
                     quote = true
-                    value = String(value.dropFirst(2))
+                    value = String(value.dropFirst(value.hasPrefix("> ") ? 2 : 1))
+                    if let kind = MarkdownAlert.marker(value) {
+                        alertTag = "alert:"+String(range.location)+":"+kind.rawValue
+                        alertTitle = kind
+                        value = kind.title
+                        strong = true
+                        size = 14
+                    }
                     style.firstLineHeadIndent = 16
                     style.headIndent = 16
                     style.tailIndent = -12
-                    style.paragraphSpacingBefore = 9
-                    style.paragraphSpacing = 11
+                    style.paragraphSpacingBefore = alertTag != nil && alertTitle == nil ? 0 : 9
+                    style.paragraphSpacing = alertTag == nil ? 11 : 5
                 }
                 else if let item = MarkdownList(value as NSString) {
                     let depth = min(8,item.indent.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) })
@@ -218,7 +228,11 @@ final class MarkdownReader:NSObject {
             anchor(range.location,out.length)
             let start = out.length
             inline(value,style,size:size,strong:strong,code:code,quote:quote)
-            if quote { out.addAttribute(.mdPanel,value:"quote",range:NSRange(location:start,length:out.length-start)) }
+            if quote {
+                let panel = NSRange(location:start,length:out.length-start)
+                out.addAttribute(.mdPanel,value:alertTag ?? "quote",range:panel)
+                if let kind = alertTitle { out.addAttribute(.foregroundColor,value:kind.color,range:panel) }
+            }
             if value.hasPrefix("☑") || value.hasPrefix("☐") || value.hasPrefix("•") {
                 let color:NSColor = value.hasPrefix("☑") ? .systemGreen : .systemTeal
                 out.addAttributes([.foregroundColor:color,.font:NSFont.systemFont(ofSize:16,weight:.semibold)],range:NSRange(location:start,length:1))
@@ -236,7 +250,8 @@ final class MarkdownReader:NSObject {
         }
         MarkdownIndex.scan(raw) { _,range,kind in
             guard !cancelled() else { return false }
-            if case .body = kind, budget >= 16, let fields = MarkdownTable.fields(raw.substring(with:range)) {
+            if case .body = kind, budget >= 16, range.length > 0, raw.character(at:range.location) != 62, let fields = MarkdownTable.fields(raw.substring(with:range)) {
+                alertTag = nil
                 if var table = grid, table.align.count == fields.count {
                     anchor(range.location,out.length)
                     emit(fields,&table)

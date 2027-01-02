@@ -5,6 +5,35 @@ extension NSAttributedString.Key {
     static let mdChip = Self("SwiftnoteCodeChip")
 }
 
+enum MarkdownAlert:String {
+    case note = "NOTE", tip = "TIP", important = "IMPORTANT", warning = "WARNING", caution = "CAUTION"
+
+    var title:String {
+        switch self {
+        case .note: return ui("备注","Note")
+        case .tip: return ui("技巧","Tip")
+        case .important: return ui("重要","Important")
+        case .warning: return ui("警告","Warning")
+        case .caution: return ui("注意","Caution")
+        }
+    }
+    var color:NSColor {
+        switch self {
+        case .note: return .systemBlue
+        case .tip: return .systemGreen
+        case .important: return .systemPurple
+        case .warning: return .systemOrange
+        case .caution: return .systemRed
+        }
+    }
+    static func marker(_ text:String) -> MarkdownAlert? {
+        guard text.utf8.count <= 32 else { return nil }
+        let trimmed = text.trimmingCharacters(in:.whitespaces)
+        guard trimmed.hasPrefix("[!"), trimmed.hasSuffix("]") else { return nil }
+        return MarkdownAlert(rawValue:String(trimmed.dropFirst(2).dropLast()).uppercased())
+    }
+}
+
 extension ReaderText {
     func drawPanels(_ dirty:NSRect) {
         guard let lm = layoutManager, let tc = textContainer,let s = textStorage,s.length > 0 else { return }
@@ -13,7 +42,6 @@ extension ReaderText {
         let glyphs = lm.glyphRange(forBoundingRect:query,in:tc)
         let visible = lm.characterRange(forGlyphRange:glyphs,actualGlyphRange:nil)
         guard visible.length > 0 else { return }
-        let tint = NSColor.systemTeal
         for panel in panels.intersecting(visible) {
             let tag = panel.tag, r = panel.range
             guard NSMaxRange(r) <= s.length else { continue }
@@ -21,7 +49,9 @@ extension ReaderText {
             let end = lm.glyphIndexForCharacter(at:NSMaxRange(r)-1)
             let first = lm.lineFragmentUsedRect(forGlyphAt:start,effectiveRange:nil)
             let last = lm.lineFragmentUsedRect(forGlyphAt:end,effectiveRange:nil)
-            let quote = tag == "quote"
+            let alert = tag.hasPrefix("alert:") ? MarkdownAlert(rawValue:String(tag.split(separator:":").last ?? "")) : nil
+            let tint = alert?.color ?? NSColor.systemTeal
+            let quote = tag == "quote" || alert != nil
             let top = first.minY+origin.y-(quote ? 7 : 41)
             let box = NSRect(x:origin.x+4,y:top,width:max(1,tc.containerSize.width-8),height:last.maxY+origin.y-top+(quote ? 7 : 12))
             let path = NSBezierPath(roundedRect:box,xRadius:9,yRadius:9)

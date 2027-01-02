@@ -23,6 +23,8 @@ Open [Notebook.md](Notebook.md) and press **⌃⌘V** or choose **View → Markd
 
 ![Native Markdown split preview](Markdown.png)
 
+**Alerts:** Start a line with `> [!TIP]` and prefix each following line with `>` to keep it in the same panel. Choose from `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`. Fenced examples stay literal.
+
 **Reading and copying code:** fenced blocks show a language label and a Copy button. Copy takes only the code, without the fence or label. Known languages such as Swift, Python and JavaScript get syntax colors. With auto-indent enabled, Return at the end of a Markdown item continues its bullet, number or task. Return on an empty item ends the list.
 
 [Dark appearance](Markdown.png.dark.png)
