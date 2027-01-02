@@ -13,6 +13,26 @@ func testMarkdown() throws {
     Language.markdown.highlight(source) { r,c in tokens[s.substring(with:r)] = c }
     verify(tokens["# hidden"] == ReaderInk.teal && tokens["# 项目🙂 ###"] == ReaderInk.title)
     verify(tokens["-"] == ReaderInk.teal && tokens["**Notes**"] == ReaderInk.violet && tokens["[guide](guide.md)"] == ReaderInk.title && tokens["`swift`"] == ReaderInk.violet)
+    let setext = "  项目🙂  \r\n=====  \r\n\r\nOverview\n  ---\n\n# End\n"
+    let outline = SymbolIndex.scan(setext as NSString,language:.markdown)
+    verify(outline.map(\.name) == ["项目🙂","Overview","End"])
+    verify(outline.map(\.line) == [1,4,7] && outline.map(\.kind) == ["h1","h2","h1"])
+    verify(outline[0].column == 3 && outline[0].length == 4)
+    verify(SymbolIndex.scan(setext as NSString,language:.markdown,start:2,limit:1).first?.name == "Overview")
+    let preview = MarkdownReader.render(setext)
+    verify(preview.string.contains("项目🙂\n") && !preview.string.contains("===") && !preview.string.contains("━━"))
+    let h1 = preview.attribute(.font,at:0,effectiveRange:nil) as! NSFont
+    let h2 = preview.attribute(.font,at:(preview.string as NSString).range(of:"Overview").location,effectiveRange:nil) as! NSFont
+    verify(h1.pointSize > h2.pointSize && h2.pointSize > 15)
+    var underlined = [String]()
+    Language.markdown.highlight(setext) { r,c in
+        if c == ReaderInk.title { underlined.append((setext as NSString).substring(with:r)) }
+    }
+    verify(underlined.count == 3)
+    let exclusions = "~~~\nHidden\n===\n~~~\n- item\n---\n\n> quote\n===\n\nTitle\n--- extra\n\n    code\n---\n"
+    verify(SymbolIndex.scan(exclusions as NSString,language:.markdown).isEmpty)
+    verify(MarkdownReader.render(exclusions).string.contains("━━"))
+    print("PASS SETEXT Markdown H1/H2, styling, CRLF, Unicode offsets, pagination and exclusions")
     let server = MCPServer(snapshot:source,language:.markdown)
     _ = server.handle(#"{"jsonrpc":"2.0","id":1,"method":"initialize"}"#)
     let response = server.handle(#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"document_symbols","arguments":{"start":4,"query":"c#"}}}"#)!
@@ -65,11 +85,13 @@ func testMarkdown() throws {
     print("PASS PREVIEW latest edit, heading, task, no URL actions or attachments, gutter resize, source preserved")
     if let path = ProcessInfo.processInfo.environment["SN_MARKDOWN"] {
         t.string = """
-        # Field notes · 开发笔记
+        Field notes · 开发笔记
+        ======================
 
         > Small tools, thoughtfully made.
 
-        ## Swift example
+        Swift example
+        -------------
 
         ```swift
         let message = "Hello, 世界!"

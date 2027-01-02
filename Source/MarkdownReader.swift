@@ -173,6 +173,7 @@ final class MarkdownReader:NSObject {
                     blockStart = out.length
                 }
                 return
+            case .underline: return
             case .heading(let level,let name):
                 size = CGFloat([27,22,19,17,16,15][level-1])
                 strong = true

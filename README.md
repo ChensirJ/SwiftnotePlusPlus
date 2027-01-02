@@ -33,7 +33,7 @@ Open [Notebook.md](Notebook.md) and press **⌃⌘V** or choose **View → Markd
 
 **Print the formatted preview:** open the preview with ⌃⌘V, then choose **File → Print Markdown Preview…** (⌥⇧⌘P). Select **PDF → Save as PDF** in the print dialog. Printing the preview is disabled while it refreshes. ⌘P still prints the Markdown source. [Formatted PDF sample](MarkdownSample.pdf).
 
-The native reader displays hash headings, simple lists, task boxes, quotes, emphasis, inline code and fenced code. Links are styled but inactive. It does not fetch images or run HTML. Pipe tables support 2–16 columns, left/center/right alignment, escaped pipes and inline styles. Use the same column count in each row. The reader limits table layout to 2,048 cells; excess rows remain text. Math is not rendered. Preview is limited to non-paged documents of up to 262,144 UTF-16 units. Go to Symbol and MCP `document_symbols` both index hash headings outside code fences. In Vim use `:set ft=md`.
+The native reader displays hash headings, single-line Setext headings, simple lists, task boxes, quotes, emphasis, inline code and fenced code. Links are styled but inactive. It does not fetch images or run HTML. Pipe tables support 2–16 columns, left/center/right alignment, escaped pipes and inline styles. Use the same column count in each row. The reader limits table layout to 2,048 cells; excess rows remain text. Math is not rendered. Preview is limited to non-paged documents of up to 262,144 UTF-16 units. Go to Symbol and MCP `document_symbols` both index hash and Setext headings outside code fences. Put `===` or `---` directly below a title for level 1 or 2. Leave a blank line before `---` for a divider. In Vim use `:set ft=md`.
 
 
 ## Install a published version

@@ -1,10 +1,29 @@
 import Cocoa
 
 enum MarkdownIndex {
-    enum Kind { case fence, code, heading(Int,NSRange), body }
+    enum Kind { case fence, code, underline, heading(Int,NSRange), body }
     static func scan(_ s:NSString,_ visit:(Int,NSRange,Kind)->Bool) {
         var i = 0, number = 0, fence:UInt16 = 0, width = 0
         func space(_ k:Int) -> Bool { let c = s.character(at:k); return c == 32 || c == 9 }
+        // One-line Setext headings. Peek only when the next line starts
+        // with an underline marker; keep source line numbers for navigation.
+        func underline(at start:Int) -> (Int,NSRange,Int)? {
+            var p = start
+            while p < s.length && p-start < 3 && s.character(at:p) == 32 { p += 1 }
+            guard p < s.length else { return nil }
+            let marker = s.character(at:p)
+            guard marker == 61 || marker == 45 else { return nil }
+            repeat { p += 1 } while p < s.length && s.character(at:p) == marker
+            while p < s.length && space(p) { p += 1 }
+            let body = p
+            if p < s.length {
+                let c = s.character(at:p)
+                guard c == 10 || c == 13 || c == 133 || c == 8232 || c == 8233 else { return nil }
+                p += 1
+                if c == 13 && p < s.length && s.character(at:p) == 10 { p += 1 }
+            }
+            return (marker == 61 ? 1 : 2,NSRange(location:start,length:body-start),p)
+        }
         while i < s.length {
             var end = 0, body = 0
             s.getLineStart(nil,end:&end,contentsEnd:&body,for:NSRange(location:i,length:0))
@@ -38,6 +57,18 @@ enum MarkdownIndex {
                     while body > q && space(body-1) { body -= 1 }
                 }
                 if !visit(number,line,.heading(n,NSRange(location:q,length:body-q))) { return }
+            } else if p < body, !space(p), c != 62, let (level,marker,next) = underline(at:end) {
+                var last = body
+                while last > p && space(last-1) { last -= 1 }
+                let name = NSRange(location:p,length:last-p)
+                let title = s.substring(with:name)
+                let rule = [45,42,95].contains(c) && title.utf16.allSatisfy { $0 == c || $0 == 32 || $0 == 9 }
+                if !rule && MarkdownList(title as NSString) == nil {
+                    guard visit(number,line,.heading(level,name)) else { return }
+                    number += 1
+                    guard visit(number,marker,.underline) else { return }
+                    i = next
+                } else if !visit(number,line,.body) { return }
             } else if !visit(number,line,.body) { return }
         }
     }
@@ -62,7 +93,7 @@ enum MarkdownIndex {
             switch kind {
             case .heading: apply(r,ReaderInk.title)
             case .code: apply(r,ReaderInk.teal)
-            case .fence: apply(r,.secondaryLabelColor)
+            case .fence,.underline: apply(r,.secondaryLabelColor)
             case .body:
                 for m in inline.matches(in:text,range:r) {
                     let color:NSColor = m.range(at:1).location != NSNotFound ? ReaderInk.teal :
