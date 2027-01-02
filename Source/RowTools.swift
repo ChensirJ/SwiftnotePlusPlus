@@ -5,7 +5,7 @@ enum RowAction:String,CaseIterable {
     case natural = "自然排序升序", naturalDesc = "自然排序降序"
     case folded = "忽略大小写升序", foldedDesc = "忽略大小写降序"
     case short = "短行在前", long = "长行在前"
-    case reverse = "反转行序", unique = "删除重复行", adjacent = "删除相邻重复行"
+    case reverse = "反转行序", shuffle = "随机打乱行序", unique = "删除重复行", adjacent = "删除相邻重复行"
     case empty = "移除空行", blank = "移除空行和纯空白行"
     case left = "清理行首空白", right = "清理行尾空白", both = "清理两端空白"
     case toSpaces = "行首缩进转为空格", toTabs = "行首缩进转为制表符"
@@ -205,6 +205,7 @@ struct RowTools {
                 let lengths = order.map { String(decoding:part($0),as:UTF8.self).count }
                 order.sort { action == .short ? lengths[$0] < lengths[$1] : lengths[$0] > lengths[$1] }
             case .reverse: order.reverse()
+            case .shuffle: order.shuffle()
             case .unique:
                 var seen = Set<ArraySlice<UInt8>>()
                 order.removeAll { !seen.insert(part($0)).inserted }

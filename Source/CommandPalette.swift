@@ -85,6 +85,7 @@ extension NSMenuItem {
             guard RowAction.allCases.indices.contains(tag) else { return nil }
             switch RowAction.allCases[tag] {
             case .asc: return "sort-lines"
+            case .shuffle: return "shuffle-lines"
             case .reverse: return "reverse-region"
             case .expandAll: return "untabify"
             case .compactAll: return "tabify"

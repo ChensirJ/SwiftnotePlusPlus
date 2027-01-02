@@ -31,6 +31,36 @@ func testRowTools() throws {
     d.makeWindowControllers()
     defer { d.close() }
     let t = d.editor!
+    let shuffledItem = format.items.first { $0.action == #selector(Editor.processRows(_:)) &&
+        RowAction.allCases[$0.tag] == .shuffle }!
+    verify(shuffledItem.title == ui("随机打乱行序","Shuffle Lines"))
+    let bodies = ["A","中","🙂","A","e\u{301}","é","","9","尾","Z"]
+    let endings = ["\r\n","\n","\u{2028}","\u{85}","\u{2029}","\r\n","\n","\n","\r\n","\n"]
+    let block = zip(bodies,endings).map { $0 + $1 }.joined()
+    let fixture = "TOP\n" + block + "BOTTOM"
+    t.string = fixture
+    t.setSelectedRange(NSRange(location:4,length:block.utf16.count))
+    t.undoManager?.removeAllActions()
+    t.processRows(shuffledItem)
+    let shuffled = t.string as NSString
+    verify(shuffled.hasPrefix("TOP\n") && shuffled.hasSuffix("BOTTOM"))
+    var pos = 4, seen = [[UInt8]]()
+    for ending in endings {
+        let line = t.row(at:pos)
+        seen.append(Array(shuffled.substring(with:line.body).utf8))
+        verify(shuffled.substring(with:NSRange(location:line.content,length:line.end-line.content)) == ending)
+        pos = line.end
+    }
+    verify(pos == 4 + block.utf16.count)
+    verify(seen.sorted { $0.lexicographicallyPrecedes($1) } ==
+           bodies.map { Array($0.utf8) }.sorted { $0.lexicographicallyPrecedes($1) })
+    if !t.string.utf8.elementsEqual(fixture.utf8) {
+        t.undoManager?.undo()
+        verify(t.string.utf8.elementsEqual(fixture.utf8))
+    } else { verify(t.undoManager?.canUndo != true) }
+    verify(RowTools.apply(.shuffle,to:"single") == "single")
+    verify(RowTools.apply(.shuffle,to:"x\nx\nx") == "x\nx\nx")
+    print("PASS SHUFFLE menu, selection, UTF-8 multiset, mixed endings and unchanged rows")
     let original = "top\r\nz\r\na\r\nlast"
     t.string = original
     t.setSelectedRange(NSRange(location:5,length:6))

@@ -14,6 +14,7 @@ func testNamedCommands(_ d:Note) {
     guard let s = d.switcher else { verify(false); return }
     let names = s.hits.compactMap { $0.alias }
     verify(Set(names).count == names.count)
+    verify(names.contains("shuffle-lines"))
     verify(names.contains("sort-lines") && names.contains("base64-encode-region"))
     s.search.stringValue = "UPCASE-region"
     s.filter()

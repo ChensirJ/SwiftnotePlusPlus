@@ -220,6 +220,10 @@ In Emacs mode, **⌃X ⌃O** removes blank lines below the current text line. On
 
 **Emacs numeric arguments:** ⌃U 3 ⌃N moves down three lines. ⌥3 ⌥F advances three words. [Supported commands and examples](Keymaps.md).
 
+### Shuffle lines
+
+Choose **Format → Shuffle Lines** or search for `shuffle-lines` with ⌘K. The command shuffles complete selected lines, or the whole non-paged document without a selection. Duplicate lines participate separately. Line endings stay in their original slots. A random draw may leave the text unchanged. Use ⌘Z to undo a change.
+
 ### Sort by number
 
 Select rows and choose **Format → Sort by Number**. With no selection, sorting applies to the whole non-paged document. Choose integer, decimal point or decimal comma. The first signed ASCII number in each row is compared digit by digit, so even integers larger than 2⁵³ remain distinct. Equal values keep their input order. Rows without a number come first in ascending order and last in descending order. Exponents and thousands separators are not interpreted. Use ⌘Z to undo.

@@ -24,6 +24,7 @@ func localizedTitle(_ value:String) -> String {
     case "小数逗号降序": return "Decimal Comma Descending"
     case "短行在前": return "Shortest First"
     case "长行在前": return "Longest First"
+    case "随机打乱行序": return "Shuffle Lines"
     case "反转行序": return "Reverse Lines"
     case "删除重复行": return "Remove Duplicate Lines"
     case "删除相邻重复行": return "Remove Adjacent Duplicates"

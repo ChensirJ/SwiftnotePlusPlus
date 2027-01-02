@@ -246,7 +246,7 @@ for (i,action) in RowAction.allCases.enumerated() {
         numericSort.bind(localizedTitle(action.rawValue),"processRows:","").tag = i
         continue
     }
-    if i == 8 || i == 11 || action == .toSpaces { format.addItem(.separator()) }
+    if action == .reverse || action == .empty || action == .toSpaces { format.addItem(.separator()) }
     format.bind(localizedTitle(action.rawValue),"processRows:","").tag = i
 }
 format.addItem(.separator())
