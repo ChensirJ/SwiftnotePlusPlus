@@ -62,6 +62,10 @@ extension NSMenuItem {
         case "showSymbols:": return "imenu"
         case "convertSelection:":
             switch SelectionCodec(rawValue:tag) {
+            case .hex: return "hex-encode-region"
+            case .fromHex: return "hex-decode-region"
+            case .json: return "json-quote-region"
+            case .fromJSON: return "json-unquote-region"
             case .base64: return "base64-encode-region"
             case .fromBase64: return "base64-decode-region"
             case .percent: return "url-encode-region"

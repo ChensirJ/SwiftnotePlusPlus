@@ -243,6 +243,9 @@ Press **⌘K** in the editor and type a command or menu name. Try `sort` to comp
 
 Select text and press **⌘K**, then search for **Base64** or **URL**. The same commands are in **Format**. The result stays selected, so you can decode it immediately or press **⌘Z** to undo.
 
+- **UTF-8 Hex** converts `中🙂` to `E4B8ADF09F9982`. Decoding accepts upper- or lowercase hexadecimal digits, spaces, tabs and line breaks.
+- **JSON String** adds quotes and escapes special characters. To decode, select one complete quoted JSON string, not a JSON object or array.
+- Decoding rejects NUL bytes because the editor cannot reopen them as text. Invalid input leaves the selection unchanged.
 - Base64 uses standard padded UTF-8 input/output. Decoding tolerates spaces, tabs and line breaks, but rejects malformed or non-UTF-8 data.
 - URL encoding treats the selection as a single component, not a complete URL. For example, `a+b c` becomes `a%2Bb%20c`. A literal plus stays a plus when decoding.
 - Use one editable selection in a non-paged document. Input and output are each limited to 1,048,576 UTF-16 code units. Errors leave the text unchanged.

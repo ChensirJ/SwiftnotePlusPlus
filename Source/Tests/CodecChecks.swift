@@ -19,7 +19,24 @@ func testSelectionCodec() {
     defer { d.close() }
     let t = d.editor!
     let items = format.items.filter { $0.action == #selector(Note.convertSelection(_:)) }
-    verify(items.count == 4)
+    verify(items.count == 8 && items.allSatisfy { $0.commandName != nil })
+    let hex = SelectionCodec.hex.convert(s)!
+    let json = SelectionCodec.json.convert(s)!
+    verify(SelectionCodec.fromHex.convert("e4 B8\tad\r\nF09F9982") == "中🙂")
+    verify(SelectionCodec.hex.convert("中🙂") == "E4B8ADF09F9982")
+    verify(SelectionCodec.fromJSON.convert(#""\ud83d\ude42""#) == "🙂")
+    let escaped = "\"\\/\n\t\r\n🙂"
+    verify(SelectionCodec.fromJSON.convert(SelectionCodec.json.convert(escaped)!) == escaped)
+    for bad in ["0","00","ff","gg"," ", "C080"] { verify(SelectionCodec.fromHex.convert(bad) == nil) }
+    for bad in [#"["a"]"#,"null","3",#""\ud800""#,#""\u0000""#] { verify(SelectionCodec.fromJSON.convert(bad) == nil) }
+    for (i,input) in [(1,"AA=="),(3,"%00"),(5,"410042"),(7,#""a\u0000b""#)] {
+        t.string = input
+        t.setSelectedRange(NSRange(location:0,length:input.utf16.count))
+        t.undoManager?.removeAllActions()
+        d.convertSelection(items[i])
+        verify(t.string == input && t.selectedRange().length == input.utf16.count && t.undoManager?.canUndo != true)
+    }
+    print("PASS SELECTION HEX JSON escapes, surrogate pairs, bad UTF8, NUL rejection and no invalid undo")
     t.string = "["+s+"]"
     t.cursor(0)
     verify(!d.validateMenuItem(items[0]))
@@ -27,7 +44,7 @@ func testSelectionCodec() {
     verify(d.validateMenuItem(items[0]))
     d.convertSelection(items[1])
     verify(t.string == "["+s+"]" && t.selectedRange().length == s.utf16.count)
-    for (i,encoded) in [(0,b),(2,u)] {
+    for (i,encoded) in [(0,b),(2,u),(4,hex),(6,json)] {
         t.setSelectedRange(NSRange(location:1,length:s.utf16.count))
         d.convertSelection(items[i])
         verify(t.string == "["+encoded+"]" && t.selectedRange() == NSRange(location:1,length:encoded.utf16.count))
