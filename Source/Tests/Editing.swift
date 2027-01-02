@@ -140,6 +140,39 @@ func testEditing() throws {
     t.cursor(0)
     t.joinSelected(nil)
     expected("a b\r\nc")
+    let privateBoard = NSPasteboard.withUniqueName()
+    defer { privateBoard.releaseGlobally() }
+    let beforeTransfer = NSPasteboard.general.changeCount
+    verify(edit.items.first { $0.commandName == "copy-lines" }?.shortcutLabel == "⇧⌘C")
+    verify(edit.items.first { $0.commandName == "cut-lines" }?.shortcutLabel == "⇧⌘X")
+    let mixed = "head\r\n中🙂\r\nx\ntail"
+    load(mixed,0)
+    let target = t.backing.range(of:"🙂\r\nx\n")
+    t.setSelectedRange(target)
+    verify(t.transferLines(to:privateBoard,cut:false))
+    verify(privateBoard.string(forType:.string) == "中🙂\r\nx\n")
+    verify(t.selectedRange() == target && t.string == mixed && t.undoManager?.canUndo != true)
+    verify(t.transferLines(to:privateBoard,cut:true))
+    expected("head\r\ntail")
+    t.undoManager?.undo()
+    expected(mixed)
+    t.cursor(t.backing.length)
+    verify(t.transferLines(to:privateBoard,cut:true))
+    verify(privateBoard.string(forType:.string) == "tail")
+    expected("head\r\n中🙂\r\nx")
+    t.undoManager?.undo()
+    expected(mixed)
+    load("a\r\n",0,3)
+    verify(!t.transferLines(to:privateBoard,cut:true))
+    verify(privateBoard.string(forType:.string) == "tail")
+    t.cursor(0)
+    t.isEditable = false
+    verify(!t.transferLines(to:privateBoard,cut:true))
+    verify(t.transferLines(to:privateBoard,cut:false))
+    verify(privateBoard.string(forType:.string) == "a\r\n")
+    t.isEditable = true
+    verify(NSPasteboard.general.changeCount == beforeTransfer)
+    print("PASS LINE CLIPBOARD shortcuts, mixed endings, exclusive line boundary, EOF, read-only and undo")
     print("PASS macOS line commands: multi-line move both directions, final line duplicate/delete, join, CRLF")
 }
 

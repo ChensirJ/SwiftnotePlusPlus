@@ -49,6 +49,8 @@ extension NSMenuItem {
         switch NSStringFromSelector(action) {
         case "selectFiles:": return "find-file"
         case "saveDocument:": return "save-buffer"
+        case "copyWholeLines:": return "copy-lines"
+        case "cutWholeLines:": return "cut-lines"
         case "duplicateBuffer:": return "duplicate-buffer"
         case "saveChangedDocuments:": return "save-all-buffers"
         case "saveDocumentAs:": return "write-file"

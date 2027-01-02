@@ -69,6 +69,7 @@ Completion ranks nearby names and language keywords. It reads at most 65,536 UTF
 | Find · Replace · Go to line | ⌘F · ⌘R · ⌘L |
 | Advanced search · Search folder | ⌥⌘F · ⇧⌘F |
 | Toggle sidebar · Wrap · Line numbers | ⌃⌘S · ⌥⌘W · ⌥⌘L |
+| Copy whole lines to clipboard · Cut whole lines | ⇧⌘C · ⇧⌘X |
 | Duplicate · Delete · Join lines | ⇧⌘D · ⇧⌘K · ⇧⌘J |
 | Move lines · Toggle comment | ⌥⌘↑ / ↓ · ⌘/ |
 | Next occurrence · All occurrences | ⌘D · ⌃⌘G |
@@ -77,6 +78,8 @@ Completion ranks nearby names and language keywords. It reads at most 65,536 UTF
 | Toggle bookmark · Next · Previous | ⌘B · ⌥⌘B · ⇧⌥⌘B |
 | Record or stop · Replay macro | ⌃⌘R · ⇧⌘R |
 | Save session · Load session | ⌥⌘S · ⌃⌘O |
+
+**Whole-line clipboard commands:** With no selection, ⇧⌘C and ⇧⌘X use the current line. A selection ending at the start of the next line excludes that line. The clipboard keeps original line endings and does not add a newline to an unterminated last line. Cutting that last line also removes the preceding separator. Use ⌘Z to restore the text. These commands require a single selection in a non-paged document.
 
 ### Jump to an exact location
 

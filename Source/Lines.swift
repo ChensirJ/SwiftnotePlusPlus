@@ -64,6 +64,32 @@ extension Editor {
         undoManager?.setActionName(raw ? ui("仅移除换行","Remove Line Breaks") : ui("合并行","Join Lines"))
     }
 
+    @objc func copyWholeLines(_ sender:Any?) {
+        if !transferLines(to:.general,cut:false) { NSSound.beep() }
+    }
+
+    @objc func cutWholeLines(_ sender:Any?) {
+        if !transferLines(to:.general,cut:true) { NSSound.beep() }
+    }
+
+    func transferLines(to board:NSPasteboard,cut:Bool) -> Bool {
+        guard let doc = delegate as? Note, doc.pages == nil, multi.isEmpty,
+              !hasMarkedText(), !transforming, !tape.playing, !cut || isEditable else { return false }
+        let selection = selectedRange(), revision = doc.revision
+        let area = selectedRows(selection)
+        // Do not clear the clipboard at a trailing empty caret position.
+        guard area.length > 0 else { return false }
+        let text = backing.substring(with:area)
+        board.clearContents()
+        guard board.setString(text,forType:.string) else { return false }
+        if cut {
+            guard doc.revision == revision, selectedRange() == selection, isEditable,
+                  !hasMarkedText(), multi.isEmpty else { return false }
+            deleteLines(nil)
+        }
+        return true
+    }
+
     @objc func duplicateLines(_ sender:Any?) {
         let r = selectedRows(selectedRange())
         let pos = NSMaxRange(r)
