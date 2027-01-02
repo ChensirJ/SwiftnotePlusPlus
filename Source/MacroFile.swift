@@ -65,7 +65,7 @@ struct MacroFile:Codable {
                 steps.append(.vim(s))
             case "emacs":
                 guard mode == 2,(1...3).contains(a.modifiers),s.count == 1,
-                      ((a.modifiers == 1 && "abdefghknoptuwy @".contains(s)) || (a.modifiers == 2 && "fbdwy<>ulct^{}h0123456789- \\".contains(s)) || (a.modifiers == 3 && "fbk ".contains(s))) else { throw Self.invalid }
+                      ((a.modifiers == 1 && "abdefghknoptuwy @".contains(s)) || (a.modifiers == 2 && "fbdwy<>ulct^{}hmi0123456789- \\".contains(s)) || (a.modifiers == 3 && "fbk ".contains(s))) else { throw Self.invalid }
                 var mods:NSEvent.ModifierFlags = []
                 if a.modifiers & 1 != 0 { mods.insert(.control) }
                 if a.modifiers & 2 != 0 { mods.insert(.option) }

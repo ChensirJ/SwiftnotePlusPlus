@@ -200,3 +200,16 @@ Use **:** in Normal or Visual mode. Without an address the command acts on the c
 Use lowercase letters to write registers and uppercase letters to append. These registers are local to the editor, not the macOS clipboard.
 
 小写字母写入寄存器，大写字母追加。寄存器仅属于当前编辑器，不影响 macOS 剪贴板。
+
+## Emacs indentation and region case · Emacs 缩进与选区大小写
+
+| Keys | English | 中文 |
+|---|---|---|
+| ⌥M | Move to the first character after spaces and tabs, or to the end of a whitespace-only line. Extends an active mark. | 移到行首缩进之后；纯空白行移到行尾。已设置标记时扩展选区。 |
+| ⌥I | Insert to the next tab stop using the current tabs/spaces setting. | 按当前缩进设置插入制表符或空格，到达下一个制表位。 |
+| ⌃X ⌃U | Uppercase the selected text. | 将选区转为大写。 |
+| ⌃X ⌃L | Lowercase the selected text. | 将选区转为小写。 |
+
+⌥M and ⌥I can be recorded in keyboard macros. Space indentation counts a composed character as one logical column; an existing tab resets the column remainder.
+
+⌥M 和 ⌥I 可以录入键盘宏。使用空格缩进时，每个组合字符按一个逻辑列计算，已有制表符使列位置对齐到制表位。

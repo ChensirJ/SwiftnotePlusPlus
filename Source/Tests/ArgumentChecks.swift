@@ -11,6 +11,44 @@ func testEmacsArguments() throws {
             windowNumber:t.window!.windowNumber,context:nil,characters:k,charactersIgnoringModifiers:k,isARepeat:false,keyCode:0)!
         t.keyDown(with:event)
     }
+    let originalIndent = t.indentation
+    t.indentation.width = 4
+    t.indentation.tabs = false
+    let sample = "\t  🙂e\u{301}中\r\n  \t\r\n"
+    t.string = sample
+    t.cursor(8)
+    key("m",.option)
+    verify(t.selectedRange().location == 3)
+    key(" "); key("e"); key("m",.option)
+    verify(t.emacs.mark == 3 && t.selectedRange().length == 0)
+    key("g")
+    t.cursor(11); key("m",.option)
+    verify(t.selectedRange().location == 13)
+    t.cursor(8)
+    t.undoManager?.removeAllActions()
+    key("i",.option)
+    verify(t.string == "\t  🙂e\u{301}中   \r\n  \t\r\n" && t.selectedRange().location == 11)
+    t.undoManager?.undo()
+    verify(t.string == sample)
+    t.indentation.tabs = true
+    t.string = "  abc"; t.cursor(5)
+    t.beginTape("indent")
+    key("m",.option); key("i",.option)
+    t.finishTape()
+    verify(t.string == "  \tabc")
+    let indentMacro = try MacroFile(t.tape.slots["indent"]!)
+    t.tape.slots["indent2"] = try indentMacro.recording()
+    t.string = " x"; t.cursor(0)
+    t.replay("indent2",count:1)
+    verify(t.string == " \tx" && !t.tape.error)
+    t.indentation = originalIndent
+    t.string = "🙂straße!"; t.setSelectedRange(NSRange(location:2,length:6))
+    key("x"); key("u")
+    verify(t.string == "🙂STRASSE!" && t.selectedRange() == NSRange(location:2,length:7))
+    key("x"); key("l")
+    verify(t.string == "🙂strasse!" && t.selectedRange().length == 7)
+    t.undoManager?.removeAllActions()
+    print("PASS EMACS INDENT M-m, M-i, blank rows, grapheme columns, macro round trip and C-x C-u/l")
     let spaced = "🙂 \t  中\r\n\t \u{a0}x"
     t.string = spaced; t.cursor(4)
     key(" ",.option)

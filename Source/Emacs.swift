@@ -96,7 +96,7 @@ extension Editor {
             return true
         }
         if !e.chord && ((ctrl && meta && ["f","b","k"," "].contains(key)) || (ctrl && !meta && ["a","b","d","e","f","g","h","k","n","o","p","t","w","y"," ","@"].contains(key)) ||
-                         (meta && !ctrl && ["f","b","d","w","y","<",">","u","l","c","t","^","{","}","h"," ","\\"].contains(key))) {
+                         (meta && !ctrl && ["f","b","d","w","y","<",">","u","l","c","t","^","{","}","h","m","i"," ","\\"].contains(key))) {
             capture(.emacs(key,mods,code))
         }
         if !(meta && key == "y") { e.lastYank = nil }
@@ -110,6 +110,9 @@ extension Editor {
             e.chord = false
             let doc = window?.windowController?.document as? Note
             switch (ctrl,key) {
+            case (true,"u"),(true,"l"):
+                guard r.length > 0 else { NSSound.beep(); return true }
+                convertCase(key == "u" ? .upper : .lower,r,landing:.select)
             case (true,"t"): transposeLinesEmacs(p)
             case (true,"s"): doc?.save(nil)
             case (true,"f"): docs.selectFiles(nil)
@@ -239,6 +242,25 @@ extension Editor {
                 } else {
                     replace(span(start,end),with:target,caret:start + target.utf16.count)
                 }
+            case "m":
+                let indent = backing.rangeOfCharacter(from:CharacterSet(charactersIn:" \t").inverted,
+                                                       options:[],range:line.body)
+                go(indent.location == NSNotFound ? line.content : indent.location)
+            case "i":
+                guard isEditable, !transforming, multi.isEmpty else { return true }
+                let width = max(1,indentation.width)
+                let value:String
+                if indentation.tabs { value = "\t" }
+                else {
+                    // Previous tabs already align to a stop. Only the final
+                    // segment affects the remainder; count graphemes, not UTF-16.
+                    let tab = backing.range(of:"\t",options:[.backwards,.literal],range:span(line.start,p))
+                    let start = tab.location == NSNotFound ? line.start : NSMaxRange(tab)
+                    let count = backing.substring(with:span(start,p)).count
+                    value = String(repeating:" ",count:width-count%width)
+                }
+                e.cancel()
+                replace(span(p,p),with:value)
             case "{","}": go(paragraphBoundary(p,backward:key == "{"))
             case "h":
                 let extending = e.mark != nil && r.length > 0
