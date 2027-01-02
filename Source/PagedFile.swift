@@ -185,6 +185,7 @@ final class PagedFile {
     func commit(_ contents:String) throws {
         guard dirty else { return }
         let area = try interval(current)
+        try Encoding.validateForWrite(contents,page:current+1)
         let data = encoding.body(contents)
         if data.count == area.count, try bytes(area.lowerBound,area.count) == data {
             patches.removeValue(forKey:current)

@@ -19,6 +19,7 @@ func testEditor() throws {
     try testSwitcher()
     try testPrinting()
     try testFormats()
+    try testNullSaveGuard()
     try testTransportEOF()
     try testContext()
     try testStatistics()

@@ -250,6 +250,8 @@ Select text and press **⌘K**, then search for **Base64** or **URL**. The same 
 - URL encoding treats the selection as a single component, not a complete URL. For example, `a+b c` becomes `a%2Bb%20c`. A literal plus stays a plus when decoding.
 - Use one editable selection in a non-paged document. Input and output are each limited to 1,048,576 UTF-16 code units. Errors leave the text unchanged.
 
+**If saving stops at U+0000:** The editor rejects embedded null characters when reading text. Saving or switching away from an edited page now checks for them first. Use **⌘L** with the reported `line:column` to review the character, remove or replace it, and retry. Coordinates are local to the current page for paged files. No character is removed automatically.
+
 ## Named commands
 
 In Emacs mode, press **⌥X** (M-x). In Vim normal mode, type **:Commands** and press Return. **⌘K** works in all three modes. Type a name such as `upcase-region` with text selected, then press Return to run it. Esc dismisses the panel.
