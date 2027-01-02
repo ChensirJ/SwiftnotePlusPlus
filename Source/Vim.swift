@@ -487,7 +487,7 @@ extension Editor {
 }
 
 enum ExAddress {
-    private static let atom = #"(?:[0-9]+|[.$])(?:[+-][0-9]*)?|[+-][0-9]*"#
+    static let atom = #"(?:[0-9]+|[.$])(?:[+-][0-9]*)?|[+-][0-9]*"#
     static let prefix = #"^(%|'<,'>|(?:\#(atom))(?:,(?:\#(atom)))?)?"#
 }
 
@@ -522,9 +522,47 @@ extension Editor {
     private static let lineCommand = try! NSRegularExpression(pattern:
         #"\#(ExAddress.prefix)\h*(d(?:elete)?|y(?:ank)?)(?:\h+([a-zA-Z_]))?(?:\h+([0-9]+))?\z"#)
 
+    private static let transferCommand = try! NSRegularExpression(pattern:
+        #"\#(ExAddress.prefix)\h*(m(?:ove)?|co(?:py)?|t)\h*(\#(ExAddress.atom))\z"#)
+
+    // One contiguous edit. Rotate the two blocks around the separator
+    // between them; the final terminator (or its absence) stays in place.
+    private func transferExRows(first:Int,last:Row,after:Int,move:Bool) {
+        let destination = after == 0 ? nil : row(at:previous(after))
+        let target:NSRange, output:String, start:Int
+        func text(_ a:Int,_ b:Int) -> String { backing.substring(with:span(a,b)) }
+        if move {
+            let down = after > last.end
+            let left = min(after,first)
+            let middle = down ? last : row(at:previous(first))
+            let right = down ? destination! : last
+            let second = text(middle.end,right.content)
+            let gap = text(middle.content,middle.end)
+            target = span(left,right.content)
+            output = second + gap + text(left,middle.content)
+            start = down ? left + second.utf16.count + gap.utf16.count : left
+        } else {
+            let body = text(first,last.content)
+            let separator = last.content == last.end ? ending.text : text(last.content,last.end)
+            let append = destination.map { $0.content == $0.end } ?? false
+            target = span(after,after)
+            output = append ? separator + body : body + separator
+            start = after + (append ? separator.utf16.count : 0)
+        }
+        vim.reset()
+        if !output.utf8.elementsEqual(backing.substring(with:target).utf8) {
+            replace(target,with:output)
+        }
+        cursor(nonblank(row(at:start + (last.start-first))))
+        refresh()
+    }
+
     func executeLineCommand(_ input:String,doc:Note) -> Bool {
         let raw = input as NSString
-        guard raw.length <= 256, let match = Self.lineCommand.firstMatch(in:input,range:span(0,raw.length)) else { return false }
+        guard raw.length <= 256 else { return false }
+        let range = span(0,raw.length)
+        let transfer = Self.transferCommand.firstMatch(in:input,range:range)
+        guard let match = transfer ?? Self.lineCommand.firstMatch(in:input,range:range) else { return false }
         func field(_ n:Int) -> String? {
             let r = match.range(at:n)
             return r.location == NSNotFound ? nil : raw.substring(with:r)
@@ -535,7 +573,7 @@ extension Editor {
         }
         let deleting = field(2)!.hasPrefix("d")
         guard doc.pages == nil, multi.isEmpty, !transforming, !hasMarkedText(),
-              !tape.playing, !deleting || isEditable else { return invalid() }
+              !tape.playing, (!deleting && transfer == nil) || isEditable else { return invalid() }
         let selection = selectedRange()
         let length = backing.length
         guard length > 0 else { return true }
@@ -556,6 +594,20 @@ extension Editor {
             let parts = address.split(separator:",")
             guard let a = position(parts[0]), let b = position(parts.last!), a <= b else { return invalid() }
             first = a; end = b
+        }
+        if transfer != nil, let address = field(3) {
+            let move = field(2)!.hasPrefix("m")
+            let after:Int
+            if address == "0" { after = 0 }
+            else if let destination = position(address[...]) { after = row(at:destination).end }
+            else { return invalid() }
+            let tail = row(at:end)
+            if move {
+                if after == first || after == tail.end { return true }
+                if after > first && after < tail.end { return invalid() }
+            }
+            transferExRows(first:first,last:tail,after:after,move:move)
+            return true
         }
         if let count = field(4) {
             guard let n = Int(count), n > 0, n <= Int32.max else { return invalid() }

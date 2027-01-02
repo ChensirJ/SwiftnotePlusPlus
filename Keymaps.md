@@ -192,6 +192,11 @@ Use **:** in Normal or Visual mode. Without an address the command acts on the c
 
 | Command | English | 中文 |
 |---|---|---|
+| `:2,3move $` | Move lines 2–3 after the last line. | 把第 2 至 3 行移到文末。 |
+| `:m+` | Move the current line down one line. | 当前行下移一行。 |
+| `:'<,'>m0` | Move selected lines to the top. | 将选中行移到文首。 |
+| `:2,3copy 0` | Copy lines 2–3 to the top without changing registers. | 将第 2 至 3 行复制到文首，不改变寄存器。 |
+| `:t.` | Duplicate the current line (`t` and `co` are aliases for `copy`). | 在当前行下方复制一行（`t` 和 `co` 都是 `copy` 的简写）。 |
 | `:-1,+1d` | Delete the previous, current and next lines | 删除前一行、当前行和后一行 |
 | `:.+1,$-1y a` | Yank from the next through the penultimate line into register a | 从下一行复制到倒数第二行，写入寄存器 a |
 | `:2,$-sort` | Sort all but the first and last lines | 保留首尾两行，排序中间的行 |
