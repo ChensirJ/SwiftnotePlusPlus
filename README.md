@@ -362,4 +362,6 @@ Select text and choose **Format → Sentence Case** to lowercase the text and ca
 
 Open **Advanced Find and Replace** (⌥⌘F), choose a scope and click **Count Only**. The status line reports the total and skipped items without creating a list of matching lines. The 5,000-row display limit does not limit the count. Use **Find All** when you want previews and navigation. Folder filters, selection boundaries and page limits still apply.
 
+**Recent searches:** In Advanced Find (⌥⌘F), click the clock beside Find to recall the query, search mode and matching options. Scope and replacement text stay unchanged. Nothing runs until you choose an action. The app keeps up to 20 completed searches in memory across tabs, excluding queries over 4,096 UTF-8 bytes and the separate MCP editor process. Choose **Clear Search History** to remove the list, or quit the app.
+
 ![Count Only in the native Find and Replace panel](CountOnly.png)

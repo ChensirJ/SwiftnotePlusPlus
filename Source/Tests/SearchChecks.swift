@@ -225,6 +225,29 @@ func testSearchDisplay() throws {
         host.cacheDisplay(in:host.bounds,to:rep)
         try rep.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path))
     }
+    verify(panel.recent.first?.query == "value" && panel.history.isEnabled)
+    panel.clearHistory()
+    for i in 0..<23 { panel.remember(SearchSpec(query:String(i))) }
+    verify(panel.recent.count == 20 && panel.recent.last?.query == "3")
+    let spec = SearchSpec(query:"é",mode:.regex,sensitive:true,words:true,dotAll:true)
+    panel.remember(spec)
+    panel.remember(SearchSpec(query:"e\u{301}",mode:.regex,sensitive:true,words:true,dotAll:true))
+    panel.remember(spec)
+    panel.remember(SearchSpec(query:String(repeating:"a",count:4097)))
+    verify(panel.recent[0].query.utf8.count == 2 && panel.recent[1].query.utf8.count == 3)
+    verify(panel.recent[2].query == "22" && panel.history.numberOfItems == 23)
+    panel.replacement.stringValue = "untouched"
+    panel.history.menu!.performActionForItem(at:1)
+    verify(panel.query.stringValue == "é" && panel.mode.indexOfSelectedItem == 2)
+    verify(panel.sensitive.state == .on && panel.whole.state == .on && panel.dotAll.state == .on)
+    verify(panel.replacement.stringValue == "untouched" && panel.scope.indexOfSelectedItem == 0)
+    verify(panel.lastCount == nil && panel.hits.isEmpty)
+    panel.history.menu!.performActionForItem(at:22)
+    verify(panel.recent.isEmpty && !panel.history.isEnabled)
+    panel.replacement.stringValue = ""
+    panel.mode.selectItem(at:0)
+    panel.sensitive.state = .off; panel.whole.state = .off; panel.dotAll.state = .off
+    print("PASS SEARCH HISTORY native menu, bounds, exact Unicode, recall options, clear, scope isolation")
     panel.query.window?.close()
     print("PASS COUNT ONLY native button, 6001 results, zero previews, no editor mutation")
     print("PASS result navigation, wrap and highlight invalidation")

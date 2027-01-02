@@ -46,6 +46,8 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
     private let window = NSPanel(contentRect:NSRect(x:0,y:0,width:760,height:494),
                                  styleMask:[.titled,.closable,.resizable,.utilityWindow],backing:.buffered,defer:false)
     let query = NSTextField()
+    let history = NSPopUpButton(frame:.zero,pullsDown:true)
+    private(set) var recent:[SearchSpec] = []
     let replacement = NSTextField()
     let mode = NSPopUpButton()
     let scope = NSPopUpButton()
@@ -98,8 +100,12 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
             field.delegate = self
             field.action = #selector(search)
             field.usesSingleLineMode = true
-            add(field,16,CGFloat(y),508,26,[.width,.minYMargin])
+            add(field,16,CGFloat(y),field === query ? 460 : 508,26,[.width,.minYMargin])
         }
+        history.toolTip = ui("最近搜索（仅本次运行）","Recent Searches (this session only)")
+        history.setAccessibilityLabel(ui("最近搜索","Recent Searches"))
+        add(history,479,450,48,30,[.minXMargin,.minYMargin])
+        rebuildHistory()
         button(NSButton(),ui("查找全部","Find All"),#selector(search),536,450,102)
         button(cancel,ui("停止","Stop"),#selector(stop),642,450,102)
         button(markButton,ui("书签标记","Bookmark"),#selector(mark),536,416,102)
@@ -154,6 +160,56 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
         countButton.autoresizingMask = [.minXMargin]
         countButton.toolTip = ui("仅统计匹配总数，不生成结果预览","Count all matches without building result previews")
         adjust()
+    }
+
+    func remember(_ spec:SearchSpec) {
+        guard !liveMode, !spec.query.isEmpty, spec.query.utf8.count <= 4096 else { return }
+        // Literal searches can distinguish composed and decomposed spellings.
+        recent.removeAll { $0 == spec && $0.query.utf8.elementsEqual(spec.query.utf8) }
+        recent.insert(spec,at:0)
+        if recent.count > 20 { recent.removeLast() }
+        rebuildHistory()
+    }
+
+    private func rebuildHistory() {
+        history.removeAllItems()
+        history.addItem(withTitle:"")
+        history.item(at:0)?.image = NSImage(systemSymbolName:"clock.arrow.circlepath",accessibilityDescription:history.toolTip)
+        history.isEnabled = !recent.isEmpty
+        guard let menu = history.menu, !recent.isEmpty else { return }
+        for (index,spec) in recent.enumerated() {
+            var flags = [mode.itemTitle(at:spec.mode.rawValue)]
+            if spec.sensitive { flags.append("Aa") }
+            if spec.words { flags.append(ui("全词","Word")) }
+            if spec.dotAll && spec.mode == .regex { flags.append("s") }
+            let preview = String(spec.query.prefix(52)).replacingOccurrences(of:"\n",with:"↵")
+                .replacingOccurrences(of:"\r",with:"↵").replacingOccurrences(of:"\t",with:"⇥")
+            let title = preview + (spec.query.count > 52 ? "…" : "") + "   ·   " + flags.joined(separator:" ")
+            let item = NSMenuItem(title:title,action:#selector(recallSearch(_:)),keyEquivalent:"")
+            item.tag = index
+            item.target = self
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        menu.addItem(withTitle:ui("清空搜索历史","Clear Search History"),action:#selector(clearHistory),keyEquivalent:"").target = self
+    }
+
+    @objc func clearHistory() {
+        recent.removeAll()
+        rebuildHistory()
+    }
+
+    @objc func recallSearch(_ item:NSMenuItem) {
+        guard recent.indices.contains(item.tag) else { return }
+        let spec = recent[item.tag]
+        query.stringValue = spec.query
+        mode.selectItem(at:spec.mode.rawValue)
+        sensitive.state = spec.sensitive ? .on : .off
+        whole.state = spec.words ? .on : .off
+        dotAll.state = spec.dotAll ? .on : .off
+        adjust()
+        lastCount = nil
+        query.selectText(nil)
     }
 
     func presentFolder(_ note:Note,at directory:URL) {
@@ -295,7 +351,9 @@ final class FindPanel:NSObject,NSTableViewDataSource,NSTableViewDelegate,NSWindo
                 running = nil
                 cancel.isEnabled = false
                 switch result {
-                case .success(let output): finish(output,intent,sources.first)
+                case .success(let output):
+                    remember(spec)
+                    finish(output,intent,sources.first)
                 case .failure(let error): info.stringValue = error.localizedDescription
                 }
             }
